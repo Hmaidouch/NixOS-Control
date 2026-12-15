@@ -36,7 +36,12 @@ jobs:
             echo "::error::Missing RELEASE_KEYSTORE_BASE64 secret"
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > release.keystore
+          if [ ! -s release.keystore ]; then
+            echo "::error::Decoded keystore is empty or invalid"
+            exit 1
+          fi
+          echo "Keystore decoded successfully: $(wc -c < release.keystore) bytes"
 
       - name: Derive version from tag
         run: |
