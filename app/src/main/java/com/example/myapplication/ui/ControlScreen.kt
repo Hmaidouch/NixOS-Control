@@ -15,13 +15,27 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.ConnectionState
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.viewmodel.ControlViewModel
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit) {
     val connectionState by viewModel.connectionState.collectAsState()
     val actions by viewModel.actions.collectAsState()
+    val volumePercent by viewModel.volumePercent.collectAsState()
+    val isSettingVolume by viewModel.isSettingVolume.collectAsState()
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
+    var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshVolume()
+    }
+
+    LaunchedEffect(volumePercent, isSettingVolume) {
+        if (!isSettingVolume) {
+            volumeSliderValue = volumePercent.toFloat()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -43,6 +57,40 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ConnectionStatus(connectionState)
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.VolumeUp, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Volume", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.weight(1f))
+                        Text("${volumeSliderValue.roundToInt()}%", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Slider(
+                        value = volumeSliderValue,
+                        onValueChange = {
+                            volumeSliderValue = it
+                            viewModel.onVolumeChange(it)
+                        },
+                        onValueChangeFinished = { viewModel.commitVolume(volumeSliderValue) },
+                        valueRange = 0f..100f,
+                        enabled = connectionState !is ConnectionState.Connecting && !isSettingVolume
+                    )
+                    Text(
+                        text = if (isSettingVolume) "Applying volume..." else "Drag to adjust volume (uses wpctl)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),

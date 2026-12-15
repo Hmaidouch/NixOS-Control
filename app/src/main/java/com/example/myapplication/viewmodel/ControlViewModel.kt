@@ -7,6 +7,8 @@ import com.example.myapplication.model.CustomAction
 import com.example.myapplication.repository.ComputerControlRepository
 import com.example.myapplication.ssh.SecurityHelper
 import com.example.myapplication.ssh.SshConfig
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,14 @@ class ControlViewModel(
 
     private val _sshConfig = MutableStateFlow(securityHelper.getConfig())
     val sshConfig: StateFlow<SshConfig> = _sshConfig
+
+    private val _volumePercent = MutableStateFlow(20)
+    val volumePercent: StateFlow<Int> = _volumePercent
+
+    private val _isSettingVolume = MutableStateFlow(false)
+    val isSettingVolume: StateFlow<Boolean> = _isSettingVolume
+
+    private var volumeSyncJob: Job? = null
 
     val actions: StateFlow<List<CustomAction>> = repository.allActions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -75,8 +85,43 @@ class ControlViewModel(
             val result = repository.testConnection()
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
+                refreshVolume()
             } else {
                 _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Connection failed")
+            }
+        }
+    }
+
+    fun refreshVolume() {
+        viewModelScope.launch {
+            val result = repository.getVolumePercent()
+            if (result.isSuccess) {
+                _volumePercent.value = result.getOrDefault(_volumePercent.value)
+                if (_connectionState.value !is ConnectionState.Error) {
+                    _connectionState.value = ConnectionState.Connected
+                }
+            } else {
+                _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Failed to read volume")
+            }
+        }
+    }
+
+    fun onVolumeChange(newPercent: Float) {
+        _volumePercent.value = newPercent.toInt().coerceIn(0, 100)
+    }
+
+    fun commitVolume(percent: Float) {
+        val target = percent.toInt().coerceIn(0, 100)
+        _volumePercent.value = target
+        volumeSyncJob?.cancel()
+        volumeSyncJob = viewModelScope.launch {
+            _isSettingVolume.value = true
+            val result = repository.setVolumePercent(target)
+            _isSettingVolume.value = false
+            if (result.isSuccess) {
+                _connectionState.value = ConnectionState.Connected
+            } else {
+                _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Failed to set volume")
             }
         }
     }
