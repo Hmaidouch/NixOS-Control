@@ -8,6 +8,6 @@ data class CustomAction(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val command: String,
-    val iconName: String, // اسم الأيقونة من Material Icons
+    val iconName: String, // اسم الأيقونة تجريب اكشن جيتهاب من Material Icons
     val requiresSudo: Boolean = true
 )
