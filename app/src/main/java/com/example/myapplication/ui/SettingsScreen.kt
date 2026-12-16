@@ -1,5 +1,6 @@
 package com.example.myapplication.ui
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +64,19 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
         viewModel.getHostKeyFingerprint(host, parsedPort)
     }
     val context = LocalContext.current
+    val appVersion = remember(context) {
+        runCatching {
+            val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            val versionName = packageInfo.versionName ?: "Unknown"
+            @Suppress("DEPRECATION")
+            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.longVersionCode
+            } else {
+                packageInfo.versionCode.toLong()
+            }
+            "$versionName ($versionCode)"
+        }.getOrDefault("Unknown")
+    }
     val scope = rememberCoroutineScope()
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -549,6 +564,47 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                             }
                         }
                     }
+                }
+            }
+
+            HorizontalDivider()
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("About", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        text = "NixOS Control",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "Version $appVersion",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Remote control for your NixOS machine over SSH. Manage power actions, audio volume, Firefox network status and custom commands.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "SSH credentials, private key passphrase and trusted host key fingerprints are stored in encrypted storage on this device.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
