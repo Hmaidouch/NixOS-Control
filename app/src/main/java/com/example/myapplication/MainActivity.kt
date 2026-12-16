@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 val viewModel: ControlViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                            return ControlViewModel(repository, securityHelper) as T
+                            return ControlViewModel(repository, securityHelper, applicationContext) as T
                         }
                     }
                 )

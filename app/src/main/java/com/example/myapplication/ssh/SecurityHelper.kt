@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.example.myapplication.R
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -55,7 +56,7 @@ class SecurityHelper(context: Context) {
         val temp = File(appContext.filesDir, "ssh_private_key.tmp")
 
         val input = contentResolver.openInputStream(uri)
-            ?: throw IOException("Could not open the selected key file")
+            ?: throw IOException(appContext.getString(R.string.error_open_key_file))
         input.use { source ->
             FileOutputStream(temp).use { destination ->
                 source.copyTo(destination)
@@ -65,7 +66,7 @@ class SecurityHelper(context: Context) {
 
         if (temp.length() == 0L) {
             temp.delete()
-            throw IOException("The selected key file is empty")
+            throw IOException(appContext.getString(R.string.error_empty_key_file))
         }
 
         if (target.exists()) target.delete()

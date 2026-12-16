@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.model.ConnectionState
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.viewmodel.ControlViewModel
@@ -35,6 +37,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
     var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val retryLabel = stringResource(R.string.retry)
     val controlsEnabled = connectionState !is ConnectionState.Connecting &&
         connectionState !is ConnectionState.NotConfigured
 
@@ -47,7 +50,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
         viewModel.snackbarEvents.collect { event ->
             val result = snackbarHostState.showSnackbar(
                 message = event.message,
-                actionLabel = if (event.retry != null) "Retry" else null,
+                actionLabel = if (event.retry != null) retryLabel else null,
                 withDismissAction = true,
                 duration = if (event.isError) SnackbarDuration.Long else SnackbarDuration.Short
             )
@@ -67,7 +70,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("NixOS Control") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(
                         onClick = {
@@ -76,10 +79,10 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                         },
                         enabled = controlsEnabled
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh status")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh_status))
                     }
                     IconButton(onClick = onNavigateToSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
                     }
                 }
             )
@@ -100,12 +103,12 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Text(
-                        text = "Configure SSH in Settings to connect.",
+                        text = stringResource(R.string.configure_ssh_prompt),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     TextButton(onClick = onNavigateToSettings) {
-                        Text("Open Settings")
+                        Text(stringResource(R.string.open_settings))
                     }
                 }
             }
@@ -122,9 +125,9 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                     ) {
                         Icon(Icons.Default.VolumeUp, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Volume", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.volume), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.weight(1f))
-                        Text("${volumeSliderValue.roundToInt()}%", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.volume_percent, volumeSliderValue.roundToInt()), style = MaterialTheme.typography.bodyMedium)
                     }
                     Slider(
                         value = volumeSliderValue,
@@ -137,7 +140,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                         enabled = controlsEnabled && !isSettingVolume
                     )
                     Text(
-                        text = if (isSettingVolume) "Applying volume..." else "Drag to adjust volume (uses wpctl)",
+                        text = stringResource(if (isSettingVolume) R.string.applying_volume else R.string.drag_adjust_volume),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -153,7 +156,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             )
 
             Text(
-                text = "Custom Buttons",
+                text = stringResource(R.string.custom_buttons),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -189,19 +192,19 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     actionToConfirm?.let { action ->
         AlertDialog(
             onDismissRequest = { actionToConfirm = null },
-            title = { Text("${action.name}?") },
-            text = { Text("Are you sure you want to execute this action?") },
+            title = { Text(stringResource(R.string.action_confirm_title, action.name)) },
+            text = { Text(stringResource(R.string.action_confirm_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.executeAction(action)
                     actionToConfirm = null
                 }) {
-                    Text("Confirm")
+                    Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { actionToConfirm = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -244,13 +247,15 @@ fun FirefoxToggleCard(
                 Icon(Icons.Default.Language, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Firefox Network", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.firefox_network), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = when (running) {
-                            true -> "Tap to turn off"
-                            false -> "Tap to turn on"
-                            null -> "Tap to check status"
-                        },
+                        text = stringResource(
+                            when (running) {
+                                true -> R.string.tap_to_turn_off
+                                false -> R.string.tap_to_turn_on
+                                null -> R.string.tap_to_check_status
+                            }
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -262,11 +267,13 @@ fun FirefoxToggleCard(
                     )
                 } else {
                     Text(
-                        text = when (running) {
-                            true -> "ON"
-                            false -> "OFF"
-                            null -> "Unknown"
-                        },
+                        text = stringResource(
+                            when (running) {
+                                true -> R.string.state_on
+                                false -> R.string.state_off
+                                null -> R.string.unknown
+                            }
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = dotColor
                     )
@@ -275,7 +282,7 @@ fun FirefoxToggleCard(
                     onClick = onRefresh,
                     enabled = enabled && !busy
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh Firefox status")
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh_firefox_status))
                 }
             }
         }
@@ -294,15 +301,17 @@ fun FirefoxToggleCard(
 
 @Composable
 fun ConnectionStatus(state: ConnectionState) {
-    val statusText = when (state) {
-        is ConnectionState.Idle -> "Disconnected"
-        is ConnectionState.NotConfigured -> "Not configured"
-        is ConnectionState.Connecting -> "Connecting..."
-        is ConnectionState.Connected -> "Connected"
-        is ConnectionState.Error -> "Error"
-    }
+    val statusText = stringResource(
+        when (state) {
+            is ConnectionState.Idle -> R.string.status_disconnected
+            is ConnectionState.NotConfigured -> R.string.status_not_configured
+            is ConnectionState.Connecting -> R.string.status_connecting
+            is ConnectionState.Connected -> R.string.status_connected
+            is ConnectionState.Error -> R.string.status_error
+        }
+    )
     Text(
-        text = "Status: $statusText",
+        text = stringResource(R.string.status_format, statusText),
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(bottom = 16.dp)
     )

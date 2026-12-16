@@ -1,0 +1,125 @@
+<resources>
+    <string name="app_name">NixOS Control</string>
+
+    <!-- Control screen -->
+    <string name="refresh_status">تحديث الحالة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="configure_ssh_prompt">قم بضبط اتصال SSH من الإعدادات للاتصال.</string>
+    <string name="open_settings">فتح الإعدادات</string>
+    <string name="volume">الصوت</string>
+    <string name="volume_percent">%1$d%%</string>
+    <string name="applying_volume">جارٍ ضبط الصوت...</string>
+    <string name="drag_adjust_volume">اسحب لضبط مستوى الصوت (يستخدم wpctl)</string>
+    <string name="custom_buttons">الأزرار المخصصة</string>
+    <string name="action_confirm_title">%1$s؟</string>
+    <string name="action_confirm_message">هل أنت متأكد من تنفيذ هذا الإجراء؟</string>
+    <string name="confirm">تأكيد</string>
+    <string name="cancel">إلغاء</string>
+    <string name="firefox_network">شبكة Firefox</string>
+    <string name="tap_to_turn_off">اضغط للإيقاف</string>
+    <string name="tap_to_turn_on">اضغط للتشغيل</string>
+    <string name="tap_to_check_status">اضغط لفحص الحالة</string>
+    <string name="state_on">مفعّل</string>
+    <string name="state_off">معطّل</string>
+    <string name="unknown">غير معروف</string>
+    <string name="refresh_firefox_status">تحديث حالة Firefox</string>
+    <string name="status_format">الحالة: %1$s</string>
+    <string name="status_disconnected">غير متصل</string>
+    <string name="status_not_configured">غير مهيأ</string>
+    <string name="status_connecting">جارٍ الاتصال...</string>
+    <string name="status_connected">متصل</string>
+    <string name="status_error">خطأ</string>
+    <string name="retry">إعادة المحاولة</string>
+
+    <!-- Settings screen -->
+    <string name="back">رجوع</string>
+    <string name="phone_ip">عنوان IP للهاتف: %1$s</string>
+    <string name="connection_settings">إعدادات الاتصال</string>
+    <string name="host">المضيف</string>
+    <string name="port">المنفذ</string>
+    <string name="username">اسم المستخدم</string>
+    <string name="ssh_password">كلمة مرور SSH</string>
+    <string name="use_ssh_key">استخدام مفتاح SSH</string>
+    <string name="no_private_key_selected">لم يتم اختيار مفتاح خاص</string>
+    <string name="selected_key">المفتاح المختار: %1$s</string>
+    <string name="choose_private_key">اختيار المفتاح الخاص</string>
+    <string name="select_key_before_saving">اختر ملف مفتاح خاص قبل الحفظ.</string>
+    <string name="key_passphrase_optional">كلمة مرور المفتاح (اختياري)</string>
+    <string name="sudo_same_as_ssh">كلمة مرور Sudo مطابقة لـ SSH</string>
+    <string name="sudo_password">كلمة مرور Sudo</string>
+    <string name="save_connection">حفظ الاتصال</string>
+    <string name="ssh_host_key">مفتاح مضيف SSH (الثقة عند أول استخدام)</string>
+    <string name="host_key_not_trusted">لم تتم الثقة به بعد. سيتم حفظ مفتاح الخادم عند أول اتصال.</string>
+    <string name="reset_host_key">إعادة تعيين مفتاح المضيف</string>
+    <string name="manage_buttons">إدارة الأزرار</string>
+    <string name="manage_buttons_help">عناصر التحكم المدمجة (الصوت وشبكة Firefox) تظهر في شاشة التحكم. يمكن إعادة ترتيب الأزرار المخصصة أدناه بالضغط المطوّل على مقبض السحب وسحبه.</string>
+    <string name="add_new_button">إضافة زر جديد</string>
+    <string name="edit_button">تعديل الزر</string>
+    <string name="button_name">اسم الزر</string>
+    <string name="shell_command">أمر Shell</string>
+    <string name="icon_label">الأيقونة:</string>
+    <string name="use_sudo">استخدام Sudo</string>
+    <string name="color_label">اللون:</string>
+    <string name="ask_confirmation">طلب التأكيد قبل التنفيذ</string>
+    <string name="add_button">إضافة زر</string>
+    <string name="update_button">تحديث الزر</string>
+    <string name="drag_to_reorder">اسحب لإعادة الترتيب</string>
+    <string name="edit">تعديل</string>
+    <string name="delete">حذف</string>
+    <string name="about">حول</string>
+    <string name="version_format">الإصدار %1$s</string>
+    <string name="about_description">تحكم عن بُعد بجهاز NixOS عبر SSH. أدر إجراءات الطاقة ومستوى الصوت وحالة شبكة Firefox والأوامر المخصصة.</string>
+    <string name="about_security">تُحفظ بيانات SSH وكلمة مرور المفتاح الخاص وبصمات مفاتيح المضيف الموثوقة في تخزين مشفّر على هذا الجهاز.</string>
+    <string name="delete_button_title">حذف الزر؟</string>
+    <string name="delete_button_message">هل أنت متأكد من حذف \'%1$s\'؟</string>
+    <string name="failed_import_private_key">فشل استيراد المفتاح الخاص</string>
+
+    <!-- Action icon and color display names -->
+    <string name="icon_terminal">طرفية</string>
+    <string name="icon_power">الطاقة</string>
+    <string name="icon_wifi">Wi-Fi</string>
+    <string name="icon_wifi_off">إيقاف Wi-Fi</string>
+    <string name="icon_lock">قفل</string>
+    <string name="icon_refresh">تحديث</string>
+    <string name="icon_home">الرئيسية</string>
+    <string name="icon_settings">الإعدادات</string>
+    <string name="icon_volume">الصوت</string>
+    <string name="icon_play">تشغيل</string>
+    <string name="icon_stop">إيقاف</string>
+    <string name="icon_restart">إعادة التشغيل</string>
+    <string name="icon_download">تنزيل</string>
+    <string name="icon_upload">رفع</string>
+    <string name="icon_computer">حاسوب</string>
+    <string name="icon_language">اللغة</string>
+    <string name="color_blue">أزرق</string>
+    <string name="color_green">أخضر</string>
+    <string name="color_red">أحمر</string>
+    <string name="color_orange">برتقالي</string>
+    <string name="color_purple">بنفسجي</string>
+    <string name="color_teal">أزرق مخضر</string>
+    <string name="color_gray">رمادي</string>
+
+    <!-- Status bar messages -->
+    <string name="snackbar_action_completed">تم تنفيذ الإجراء \'%1$s\'</string>
+    <string name="snackbar_action_failed">فشل الإجراء: %1$s</string>
+    <string name="unknown_error">خطأ غير معروف</string>
+    <string name="snackbar_connected">تم الاتصال بنجاح</string>
+    <string name="connection_failed">فشل الاتصال</string>
+    <string name="snackbar_connection_failed">فشل الاتصال: %1$s</string>
+    <string name="failed_to_read_firefox_status">فشل قراءة حالة Firefox</string>
+    <string name="failed_to_read_volume">فشل قراءة مستوى الصوت</string>
+    <string name="snackbar_volume_read_failed">فشل قراءة مستوى الصوت: %1$s</string>
+    <string name="snackbar_firefox_status_failed">فشل قراءة حالة Firefox: %1$s</string>
+    <string name="firefox_status_unknown">تعذر معرفة حالة Firefox. تحقق من الاتصال.</string>
+    <string name="snackbar_firefox_toggle_failed">فشل تبديل حالة Firefox: %1$s</string>
+    <string name="firefox_turn_on">تم تشغيل شبكة Firefox</string>
+    <string name="firefox_turn_off">تم إيقاف شبكة Firefox</string>
+    <string name="firefox_change_failed">فشل تغيير حالة Firefox</string>
+    <string name="snackbar_volume_set">تم ضبط مستوى الصوت على %1$d%%</string>
+    <string name="failed_to_set_volume">فشل ضبط مستوى الصوت</string>
+    <string name="snackbar_volume_set_failed">فشل ضبط مستوى الصوت: %1$s</string>
+
+    <!-- Key import errors -->
+    <string name="error_open_key_file">تعذر فتح ملف المفتاح المختار</string>
+    <string name="error_empty_key_file">ملف المفتاح المختار فارغ</string>
+</resources>

@@ -26,9 +26,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.R
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SshConfig
 import com.example.myapplication.viewmodel.ControlViewModel
@@ -64,10 +66,11 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
         viewModel.getHostKeyFingerprint(host, parsedPort)
     }
     val context = LocalContext.current
-    val appVersion = remember(context) {
+    val unknownText = stringResource(R.string.unknown)
+    val appVersion = remember(context, unknownText) {
         runCatching {
             val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            val versionName = packageInfo.versionName ?: "Unknown"
+            val versionName = packageInfo.versionName ?: unknownText
             @Suppress("DEPRECATION")
             val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageInfo.longVersionCode
@@ -75,7 +78,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 packageInfo.versionCode.toLong()
             }
             "$versionName ($versionCode)"
-        }.getOrDefault("Unknown")
+        }.getOrDefault(unknownText)
     }
     val scope = rememberCoroutineScope()
     val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -89,7 +92,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     privateKeyPath = it
                     keyImportError = null
                 }.onFailure {
-                    keyImportError = it.message ?: "Failed to import private key"
+                    keyImportError = it.message ?: context.getString(R.string.failed_import_private_key)
                 }
                 importingKey = false
             }
@@ -141,10 +144,10 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -165,18 +168,18 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = "Phone IP: $deviceIp", style = MaterialTheme.typography.bodyMedium)
+                    Text(text = stringResource(R.string.phone_ip, deviceIp ?: unknownText), style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
-            Text("Connection Settings", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.connection_settings), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(value = host, onValueChange = { host = it }, label = { Text(stringResource(R.string.host)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = port, onValueChange = { port = it }, label = { Text(stringResource(R.string.port)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(stringResource(R.string.username)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("SSH Password") },
+                label = { Text(stringResource(R.string.ssh_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !useSshKey
@@ -187,7 +190,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     useSshKey = it
                     keyImportError = null
                 })
-                Text("Use SSH Key")
+                Text(stringResource(R.string.use_ssh_key))
             }
 
             if (useSshKey) {
@@ -202,9 +205,12 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     ) {
                         Text(
                             text = if (privateKeyPath.isBlank()) {
-                                "No private key selected"
+                                stringResource(R.string.no_private_key_selected)
                             } else {
-                                "Selected key: ${privateKeyPath.substringAfterLast('/')}"
+                                stringResource(
+                                    R.string.selected_key,
+                                    privateKeyPath.substringAfterLast('/')
+                                )
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -221,7 +227,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                             }
-                            Text("Choose Private Key")
+                            Text(stringResource(R.string.choose_private_key))
                         }
                         keyImportError?.let { error ->
                             Text(
@@ -232,7 +238,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         }
                         if (privateKeyPath.isBlank()) {
                             Text(
-                                text = "Select a private key file before saving.",
+                                text = stringResource(R.string.select_key_before_saving),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -240,7 +246,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         OutlinedTextField(
                             value = privateKeyPassphrase,
                             onValueChange = { privateKeyPassphrase = it },
-                            label = { Text("Key Passphrase (optional)") },
+                            label = { Text(stringResource(R.string.key_passphrase_optional)) },
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -253,13 +259,13 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     sameAsSsh = it
                     if (it) sudoPassword = password
                 })
-                Text("Sudo password same as SSH")
+                Text(stringResource(R.string.sudo_same_as_ssh))
             }
             
             OutlinedTextField(
                 value = sudoPassword,
                 onValueChange = { sudoPassword = it },
-                label = { Text("Sudo Password") },
+                label = { Text(stringResource(R.string.sudo_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !sameAsSsh
@@ -283,7 +289,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 enabled = !(useSshKey && privateKeyPath.isBlank()),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Save Connection")
+                Text(stringResource(R.string.save_connection))
             }
 
             Surface(
@@ -295,9 +301,9 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("SSH Host Key (Trust On First Use)", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ssh_host_key), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        text = savedHostKey ?: "Not trusted yet. The server key will be saved on the first connection.",
+                        text = savedHostKey ?: stringResource(R.string.host_key_not_trusted),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -308,16 +314,16 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         },
                         enabled = savedHostKey != null
                     ) {
-                        Text("Reset Host Key")
+                        Text(stringResource(R.string.reset_host_key))
                     }
                 }
             }
 
             HorizontalDivider()
 
-            Text("Manage Buttons", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.manage_buttons), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Built-in controls (Volume and Firefox Network) are shown on the Control screen. Custom buttons below can be reordered by long-pressing the drag handle and dragging.",
+                text = stringResource(R.string.manage_buttons_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -325,12 +331,12 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             // Add/Edit action form
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (editingAction == null) "Add New Button" else "Edit Button", style = MaterialTheme.typography.labelLarge)
-                    OutlinedTextField(value = actionName, onValueChange = { actionName = it }, label = { Text("Button Name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = actionCommand, onValueChange = { actionCommand = it }, label = { Text("Shell Command") }, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(if (editingAction == null) R.string.add_new_button else R.string.edit_button), style = MaterialTheme.typography.labelLarge)
+                    OutlinedTextField(value = actionName, onValueChange = { actionName = it }, label = { Text(stringResource(R.string.button_name)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = actionCommand, onValueChange = { actionCommand = it }, label = { Text(stringResource(R.string.shell_command)) }, modifier = Modifier.fillMaxWidth())
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Icon: ")
+                        Text(stringResource(R.string.icon_label))
                         var iconExpanded by remember { mutableStateOf(false) }
                         Box {
                             TextButton(onClick = { iconExpanded = true }) {
@@ -340,7 +346,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(4.dp))
-                                Text(actionIcon)
+                                Text(iconDisplayName(actionIcon))
                             }
                             DropdownMenu(
                                 expanded = iconExpanded,
@@ -348,7 +354,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                             ) {
                                 ACTION_ICON_NAMES.forEach { icon ->
                                     DropdownMenuItem(
-                                        text = { Text(icon) },
+                                        text = { Text(iconDisplayName(icon)) },
                                         leadingIcon = {
                                             Icon(getIconForName(icon), contentDescription = null)
                                         },
@@ -362,11 +368,11 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         }
                         Spacer(Modifier.weight(1f))
                         Checkbox(checked = actionSudo, onCheckedChange = { actionSudo = it })
-                        Text("Use Sudo")
+                        Text(stringResource(R.string.use_sudo))
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Color: ")
+                        Text(stringResource(R.string.color_label))
                         var colorExpanded by remember { mutableStateOf(false) }
                         Box {
                             TextButton(onClick = { colorExpanded = true }) {
@@ -377,7 +383,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                         .background(getActionColor(actionColor))
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(actionColor)
+                                Text(colorDisplayName(actionColor))
                             }
                             DropdownMenu(
                                 expanded = colorExpanded,
@@ -394,7 +400,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                                         .background(getActionColor(colorName))
                                                 )
                                                 Spacer(Modifier.width(8.dp))
-                                                Text(colorName)
+                                                Text(colorDisplayName(colorName))
                                             }
                                         },
                                         onClick = {
@@ -409,13 +415,13 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = actionConfirm, onCheckedChange = { actionConfirm = it })
-                        Text("Ask for confirmation before running")
+                        Text(stringResource(R.string.ask_confirmation))
                     }
 
                     Row(modifier = Modifier.align(Alignment.End)) {
                         if (editingAction != null) {
                             TextButton(onClick = { editingAction = null }) {
-                                Text("Cancel")
+                                Text(stringResource(R.string.cancel))
                             }
                         }
                         Button(
@@ -448,7 +454,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         ) {
                             Icon(if (editingAction == null) Icons.Default.Add else Icons.Default.Edit, null)
                             Spacer(Modifier.width(4.dp))
-                            Text(if (editingAction == null) "Add Button" else "Update Button")
+                            Text(stringResource(if (editingAction == null) R.string.add_button else R.string.update_button))
                         }
                     }
                 }
@@ -528,7 +534,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                 ) {
                                     Icon(
                                         Icons.Default.DragHandle,
-                                        contentDescription = "Drag to reorder",
+                                        contentDescription = stringResource(R.string.drag_to_reorder),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -550,14 +556,14 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                 IconButton(onClick = { editingAction = action }) {
                                     Icon(
                                         Icons.Default.Edit,
-                                        contentDescription = "Edit",
+                                        contentDescription = stringResource(R.string.edit),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 IconButton(onClick = { actionToDelete = action }) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Delete",
+                                        contentDescription = stringResource(R.string.delete),
                                         tint = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -585,23 +591,23 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("About", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
                     }
                     Text(
-                        text = "NixOS Control",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Version $appVersion",
+                        text = stringResource(R.string.version_format, appVersion),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Remote control for your NixOS machine over SSH. Manage power actions, audio volume, Firefox network status and custom commands.",
+                        text = stringResource(R.string.about_description),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
-                        text = "SSH credentials, private key passphrase and trusted host key fingerprints are stored in encrypted storage on this device.",
+                        text = stringResource(R.string.about_security),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -613,8 +619,8 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     actionToDelete?.let { action ->
         AlertDialog(
             onDismissRequest = { actionToDelete = null },
-            title = { Text("Delete button?") },
-            text = { Text("Are you sure you want to delete '${action.name}'?") },
+            title = { Text(stringResource(R.string.delete_button_title)) },
+            text = { Text(stringResource(R.string.delete_button_message, action.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteAction(action)
@@ -623,19 +629,57 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                     }
                     actionToDelete = null
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { actionToDelete = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
     }
 }
 
-fun getLocalIpAddress(): String {
+
+@Composable
+fun iconDisplayName(name: String): String = stringResource(
+    when (name) {
+        "Terminal" -> R.string.icon_terminal
+        "Power" -> R.string.icon_power
+        "Wifi" -> R.string.icon_wifi
+        "WifiOff" -> R.string.icon_wifi_off
+        "Lock" -> R.string.icon_lock
+        "Refresh" -> R.string.icon_refresh
+        "Home" -> R.string.icon_home
+        "Settings" -> R.string.icon_settings
+        "Volume" -> R.string.icon_volume
+        "Play" -> R.string.icon_play
+        "Stop" -> R.string.icon_stop
+        "Restart" -> R.string.icon_restart
+        "Download" -> R.string.icon_download
+        "Upload" -> R.string.icon_upload
+        "Computer" -> R.string.icon_computer
+        "Language" -> R.string.icon_language
+        else -> R.string.icon_terminal
+    }
+)
+
+@Composable
+fun colorDisplayName(name: String): String = stringResource(
+    when (name) {
+        "Green" -> R.string.color_green
+        "Red" -> R.string.color_red
+        "Orange" -> R.string.color_orange
+        "Purple" -> R.string.color_purple
+        "Teal" -> R.string.color_teal
+        "Gray" -> R.string.color_gray
+        "Blue" -> R.string.color_blue
+        else -> R.string.color_blue
+    }
+)
+
+fun getLocalIpAddress(): String? {
     try {
         val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
         for (intf in interfaces) {
@@ -651,5 +695,5 @@ fun getLocalIpAddress(): String {
     } catch (ex: Exception) {
         ex.printStackTrace()
     }
-    return "Unknown"
+    return null
 }

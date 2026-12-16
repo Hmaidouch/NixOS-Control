@@ -1,9 +1,11 @@
 package com.example.myapplication.viewmodel
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.R
 import com.example.myapplication.model.ConnectionState
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.repository.ComputerControlRepository
@@ -26,7 +28,8 @@ data class SnackbarEvent(
 
 class ControlViewModel(
     private val repository: ComputerControlRepository,
-    private val securityHelper: SecurityHelper
+    private val securityHelper: SecurityHelper,
+    private val appContext: Context
 ) : ViewModel() {
 
     private val _sshConfig = MutableStateFlow(securityHelper.getConfig())
@@ -148,11 +151,11 @@ class ControlViewModel(
             val result = repository.lastResult.value
             if (result?.isSuccess == true) {
                 _connectionState.value = ConnectionState.Connected
-                notify("Action '${action.name}' completed")
+                notify(appContext.getString(R.string.snackbar_action_completed, action.name))
             } else {
-                val message = result?.exceptionOrNull()?.message ?: "Unknown error"
+                val message = result?.exceptionOrNull()?.message ?: appContext.getString(R.string.unknown_error)
                 _connectionState.value = ConnectionState.Error(message)
-                notify("Action failed: $message", isError = true, retry = { executeAction(action) })
+                notify(appContext.getString(R.string.snackbar_action_failed, message), isError = true, retry = { executeAction(action) })
             }
         }
     }
@@ -164,13 +167,13 @@ class ControlViewModel(
             val result = repository.testConnection()
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
-                notify("Connected successfully")
+                notify(appContext.getString(R.string.snackbar_connected))
                 refreshVolume()
                 refreshFirefoxStatus()
             } else {
-                val message = result.exceptionOrNull()?.message ?: "Connection failed"
+                val message = result.exceptionOrNull()?.message ?: appContext.getString(R.string.connection_failed)
                 _connectionState.value = ConnectionState.Error(message)
-                notify("Connection failed: $message", isError = true, retry = { testConnection() })
+                notify(appContext.getString(R.string.snackbar_connection_failed, message), isError = true, retry = { testConnection() })
             }
         }
     }
@@ -185,9 +188,9 @@ class ControlViewModel(
                     _connectionState.value = ConnectionState.Connected
                 }
             } else {
-                val message = result.exceptionOrNull()?.message ?: "Failed to read volume"
+                val message = result.exceptionOrNull()?.message ?: appContext.getString(R.string.failed_to_read_volume)
                 _connectionState.value = ConnectionState.Error(message)
-                notify("Failed to read volume: $message", isError = true, retry = { refreshVolume() })
+                notify(appContext.getString(R.string.snackbar_volume_read_failed, message), isError = true, retry = { refreshVolume() })
             }
         }
     }
@@ -202,7 +205,10 @@ class ControlViewModel(
                     .onFailure { error ->
                         _firefoxRunning.value = null
                         notify(
-                            "Failed to read Firefox status: ${error.message ?: "Unknown error"}",
+                            appContext.getString(
+                                R.string.snackbar_firefox_status_failed,
+                                error.message ?: appContext.getString(R.string.unknown_error)
+                            ),
                             isError = true,
                             retry = { refreshFirefoxStatus() }
                         )
@@ -221,9 +227,9 @@ class ControlViewModel(
                 val current = _firefoxRunning.value ?: repository.isFirefoxRunning().getOrNull()
                 if (current == null) {
                     _firefoxRunning.value = null
-                    _connectionState.value = ConnectionState.Error("تعذر معرفة حالة Firefox. تحقق من الاتصال.")
+                    _connectionState.value = ConnectionState.Error(appContext.getString(R.string.firefox_status_unknown))
                     notify(
-                        "Failed to read Firefox status",
+                        appContext.getString(R.string.failed_to_read_firefox_status),
                         isError = true,
                         retry = { toggleFirefox() }
                     )
@@ -234,11 +240,11 @@ class ControlViewModel(
                 if (result.isSuccess) {
                     _firefoxRunning.value = target
                     _connectionState.value = ConnectionState.Connected
-                    notify(if (target) "Firefox network turned ON" else "Firefox network turned OFF")
+                    notify(appContext.getString(if (target) R.string.firefox_turn_on else R.string.firefox_turn_off))
                 } else {
-                    val message = result.exceptionOrNull()?.message ?: "فشل تغيير حالة Firefox"
+                    val message = result.exceptionOrNull()?.message ?: appContext.getString(R.string.firefox_change_failed)
                     _connectionState.value = ConnectionState.Error(message)
-                    notify("Failed to toggle Firefox: $message", isError = true, retry = { toggleFirefox() })
+                    notify(appContext.getString(R.string.snackbar_firefox_toggle_failed, message), isError = true, retry = { toggleFirefox() })
                 }
             } finally {
                 _firefoxBusy.value = false
@@ -261,11 +267,11 @@ class ControlViewModel(
             _isSettingVolume.value = false
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
-                notify("Volume set to $target%")
+                notify(appContext.getString(R.string.snackbar_volume_set, target))
             } else {
-                val message = result.exceptionOrNull()?.message ?: "Failed to set volume"
+                val message = result.exceptionOrNull()?.message ?: appContext.getString(R.string.failed_to_set_volume)
                 _connectionState.value = ConnectionState.Error(message)
-                notify("Failed to set volume: $message", isError = true, retry = { commitVolume(target.toFloat()) })
+                notify(appContext.getString(R.string.snackbar_volume_set_failed, message), isError = true, retry = { commitVolume(target.toFloat()) })
             }
         }
     }

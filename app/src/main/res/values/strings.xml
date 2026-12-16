@@ -1,3 +1,125 @@
 <resources>
     <string name="app_name">NixOS Control</string>
+
+    <!-- Control screen -->
+    <string name="refresh_status">Refresh status</string>
+    <string name="settings">Settings</string>
+    <string name="configure_ssh_prompt">Configure SSH in Settings to connect.</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="volume">Volume</string>
+    <string name="volume_percent">%1$d%%</string>
+    <string name="applying_volume">Applying volume...</string>
+    <string name="drag_adjust_volume">Drag to adjust volume (uses wpctl)</string>
+    <string name="custom_buttons">Custom Buttons</string>
+    <string name="action_confirm_title">%1$s?</string>
+    <string name="action_confirm_message">Are you sure you want to execute this action?</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
+    <string name="firefox_network">Firefox Network</string>
+    <string name="tap_to_turn_off">Tap to turn off</string>
+    <string name="tap_to_turn_on">Tap to turn on</string>
+    <string name="tap_to_check_status">Tap to check status</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="unknown">Unknown</string>
+    <string name="refresh_firefox_status">Refresh Firefox status</string>
+    <string name="status_format">Status: %1$s</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_not_configured">Not configured</string>
+    <string name="status_connecting">Connecting...</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_error">Error</string>
+    <string name="retry">Retry</string>
+
+    <!-- Settings screen -->
+    <string name="back">Back</string>
+    <string name="phone_ip">Phone IP: %1$s</string>
+    <string name="connection_settings">Connection Settings</string>
+    <string name="host">Host</string>
+    <string name="port">Port</string>
+    <string name="username">Username</string>
+    <string name="ssh_password">SSH Password</string>
+    <string name="use_ssh_key">Use SSH Key</string>
+    <string name="no_private_key_selected">No private key selected</string>
+    <string name="selected_key">Selected key: %1$s</string>
+    <string name="choose_private_key">Choose Private Key</string>
+    <string name="select_key_before_saving">Select a private key file before saving.</string>
+    <string name="key_passphrase_optional">Key Passphrase (optional)</string>
+    <string name="sudo_same_as_ssh">Sudo password same as SSH</string>
+    <string name="sudo_password">Sudo Password</string>
+    <string name="save_connection">Save Connection</string>
+    <string name="ssh_host_key">SSH Host Key (Trust On First Use)</string>
+    <string name="host_key_not_trusted">Not trusted yet. The server key will be saved on the first connection.</string>
+    <string name="reset_host_key">Reset Host Key</string>
+    <string name="manage_buttons">Manage Buttons</string>
+    <string name="manage_buttons_help">Built-in controls (Volume and Firefox Network) are shown on the Control screen. Custom buttons below can be reordered by long-pressing the drag handle and dragging.</string>
+    <string name="add_new_button">Add New Button</string>
+    <string name="edit_button">Edit Button</string>
+    <string name="button_name">Button Name</string>
+    <string name="shell_command">Shell Command</string>
+    <string name="icon_label">Icon:</string>
+    <string name="use_sudo">Use Sudo</string>
+    <string name="color_label">Color:</string>
+    <string name="ask_confirmation">Ask for confirmation before running</string>
+    <string name="add_button">Add Button</string>
+    <string name="update_button">Update Button</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="about">About</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="about_description">Remote control for your NixOS machine over SSH. Manage power actions, audio volume, Firefox network status and custom commands.</string>
+    <string name="about_security">SSH credentials, private key passphrase and trusted host key fingerprints are stored in encrypted storage on this device.</string>
+    <string name="delete_button_title">Delete button?</string>
+    <string name="delete_button_message">Are you sure you want to delete \'%1$s\'?</string>
+    <string name="failed_import_private_key">Failed to import private key</string>
+
+    <!-- Action icon and color display names -->
+    <string name="icon_terminal">Terminal</string>
+    <string name="icon_power">Power</string>
+    <string name="icon_wifi">Wi-Fi</string>
+    <string name="icon_wifi_off">Wi-Fi Off</string>
+    <string name="icon_lock">Lock</string>
+    <string name="icon_refresh">Refresh</string>
+    <string name="icon_home">Home</string>
+    <string name="icon_settings">Settings</string>
+    <string name="icon_volume">Volume</string>
+    <string name="icon_play">Play</string>
+    <string name="icon_stop">Stop</string>
+    <string name="icon_restart">Restart</string>
+    <string name="icon_download">Download</string>
+    <string name="icon_upload">Upload</string>
+    <string name="icon_computer">Computer</string>
+    <string name="icon_language">Language</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_gray">Gray</string>
+
+    <!-- Status bar messages -->
+    <string name="snackbar_action_completed">Action \'%1$s\' completed</string>
+    <string name="snackbar_action_failed">Action failed: %1$s</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="snackbar_connected">Connected successfully</string>
+    <string name="connection_failed">Connection failed</string>
+    <string name="snackbar_connection_failed">Connection failed: %1$s</string>
+    <string name="failed_to_read_firefox_status">Failed to read Firefox status</string>
+    <string name="failed_to_read_volume">Failed to read volume</string>
+    <string name="snackbar_volume_read_failed">Failed to read volume: %1$s</string>
+    <string name="snackbar_firefox_status_failed">Failed to read Firefox status: %1$s</string>
+    <string name="firefox_status_unknown">Could not determine Firefox status. Check the connection.</string>
+    <string name="snackbar_firefox_toggle_failed">Failed to toggle Firefox: %1$s</string>
+    <string name="firefox_turn_on">Firefox network turned ON</string>
+    <string name="firefox_turn_off">Firefox network turned OFF</string>
+    <string name="firefox_change_failed">Failed to change Firefox state</string>
+    <string name="snackbar_volume_set">Volume set to %1$d%%</string>
+    <string name="failed_to_set_volume">Failed to set volume</string>
+    <string name="snackbar_volume_set_failed">Failed to set volume: %1$s</string>
+
+    <!-- Key import errors -->
+    <string name="error_open_key_file">Could not open the selected key file</string>
+    <string name="error_empty_key_file">The selected key file is empty</string>
 </resources>
