@@ -9,6 +9,17 @@ val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
 val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
 val hasReleaseSigning = releaseKeystoreFile?.exists() == true && releaseKeystoreFile.length() > 0
 
+// Release builds must never silently fall back to the throwaway debug key: every
+// CI machine gets a different debug keystore, which makes every APK incompatible
+// with the previous one ("Signing certificate mismatch"). Pass
+// -PrequireReleaseSigning=true (CI does) to hard-fail instead of downgrading.
+if (providers.gradleProperty("requireReleaseSigning").getOrNull() == "true" && !hasReleaseSigning) {
+    throw GradleException(
+        "Release signing is required but RELEASE_KEYSTORE_PATH is unset or points to a missing/empty file. " +
+            "Refusing to build a debug-signed release APK.",
+    )
+}
+
 android {
     namespace = "com.example.myapplication"
     compileSdk {
