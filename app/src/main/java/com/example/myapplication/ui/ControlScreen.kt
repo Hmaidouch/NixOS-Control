@@ -216,7 +216,7 @@ fun FirefoxToggleCard(
                 Icon(Icons.Default.Language, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Firefox", style = MaterialTheme.typography.titleMedium)
+                    Text("Firefox Network", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = when (running) {
                             true -> "Tap to turn off"
@@ -235,8 +235,8 @@ fun FirefoxToggleCard(
                 } else {
                     Text(
                         text = when (running) {
-                            true -> "Running"
-                            false -> "Stopped"
+                            true -> "ON"
+                            false -> "OFF"
                             null -> "Unknown"
                         },
                         style = MaterialTheme.typography.labelLarge,

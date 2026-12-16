@@ -60,22 +60,13 @@ class ComputerControlRepository(
         if (config.host.isBlank() || config.username.isBlank()) {
             return Result.failure(IOException("SSH is not configured"))
         }
-        // Always exit successfully so a stopped Firefox is not confused with an SSH failure.
-        // Scan /proc directly using shell builtins only, so this works even if ps/grep
-        // are missing from the non-interactive SSH PATH. Matches firefox, firefox-bin,
-        // firefox-esr, firefox-nightly, etc.
-        val command = """
-            found=0
-            for c in /proc/[0-9]*/comm; do
-              if [ -r "${'$'}c" ]; then
-                IFS= read -r name < "${'$'}c" || continue
-                case "${'$'}name" in firefox*) found=1; break;; esac
-              fi
-            done
-            if [ "${'$'}found" = 1 ]; then echo running; else echo stopped; fi
-        """.trimIndent()
-        return sshClientManager.executeCommand(config, command, useSudo = false)
-            .map { output -> output.trim().equals("running", ignoreCase = true) }
+        // Use the NixOS helper script that reports the state of the isolated Firefox
+        // network namespace (it prints "Firefox network: ON" or "... OFF").
+        return sshClientManager.executeCommand(config, "firefox-net-status", useSudo = true)
+            .map { output ->
+                val lastLine = output.trim().lineSequence().lastOrNull().orEmpty()
+                lastLine.endsWith("ON", ignoreCase = true)
+            }
     }
 
     suspend fun setFirefoxRunning(running: Boolean): Result<String> {
