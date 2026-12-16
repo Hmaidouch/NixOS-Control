@@ -1,6 +1,9 @@
 package com.example.myapplication.ssh
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.transport.verification.PromiscuousVerifier
@@ -8,7 +11,11 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.IOException
 import java.security.Security
 
-class SshClientManager {
+class SshClientManager private constructor() {
+
+    private val mutex = Mutex()
+    private var client: SSHClient? = null
+    private var activeConfig: SshConfig? = null
 
     init {
         setupBouncyCastle()
@@ -21,7 +28,87 @@ class SshClientManager {
     }
 
     suspend fun executeCommand(config: SshConfig, command: String, useSudo: Boolean = false): Result<String> = withContext(Dispatchers.IO) {
-        val client = SSHClient()
+        // Reuse one SSH connection and serialize commands so concurrent requests
+        // (volume + Firefox status + action buttons) do not race on the same client.
+        mutex.withLock {
+            val reusedConnection = isConnectionActive(config)
+            try {
+                runCommand(config, command, useSudo)
+            } catch (e: CancellationException) {
+                disconnectInternal()
+                throw e
+            } catch (e: Exception) {
+                // Drop a broken/stale connection. If the failure happened on a reused
+                // (possibly idle-closed) connection, reconnect and retry once.
+                disconnectInternal()
+                if (!reusedConnection) {
+                    Result.failure(e)
+                } else {
+                    try {
+                        runCommand(config, command, useSudo)
+                    } catch (retryError: CancellationException) {
+                        disconnectInternal()
+                        throw retryError
+                    } catch (retryError: Exception) {
+                        disconnectInternal()
+                        Result.failure(retryError)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun runCommand(config: SshConfig, command: String, useSudo: Boolean): Result<String> {
+        val ssh = ensureConnected(config)
+        return ssh.startSession().use { session ->
+            val finalCommand = if (useSudo) {
+                // Using -S to read password from stdin
+                "echo '${config.sudoPassword}' | sudo -S $command"
+            } else {
+                command
+            }
+
+            val cmd = session.exec(finalCommand)
+            val output = cmd.inputStream.bufferedReader().readText()
+            val error = cmd.errorStream.bufferedReader().readText()
+            cmd.join()
+
+            if (cmd.exitStatus == 0) {
+                Result.success(output)
+            } else {
+                Result.failure(IOException("Command failed with exit code ${cmd.exitStatus}: $error"))
+            }
+        }
+    }
+
+    suspend fun disconnect() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            disconnectInternal()
+        }
+    }
+
+    private fun isConnectionActive(config: SshConfig): Boolean {
+        val existing = client ?: return false
+        return activeConfig == config &&
+            existing.isConnected &&
+            existing.isAuthenticated
+    }
+
+    private fun ensureConnected(config: SshConfig): SSHClient {
+        val existing = client
+        if (existing != null && isConnectionActive(config)) {
+            return existing
+        }
+
+        disconnectInternal()
+        val newClient = createClient(config)
+        client = newClient
+        activeConfig = config
+        return newClient
+    }
+
+    private fun createClient(config: SshConfig): SSHClient {
+        val newClient = SSHClient()
         try {
             val resolvedHost = if (config.host.endsWith(".local")) {
                 // محاولة حل العنوان يدوياً أو استخدام الـ IP المباشر إذا فشل
@@ -34,44 +121,47 @@ class SshClientManager {
                 config.host
             }
 
-            client.addHostKeyVerifier(PromiscuousVerifier())
-            client.connectTimeout = 5000 
-            client.timeout = 10000 
-            client.connect(resolvedHost, config.port)
-            
+            newClient.addHostKeyVerifier(PromiscuousVerifier())
+            newClient.connectTimeout = 5000
+            newClient.timeout = 10000
+            newClient.connect(resolvedHost, config.port)
+
             if (config.useSshKey && config.privateKeyPath.isNotEmpty()) {
-                client.authPublickey(config.username, config.privateKeyPath)
+                newClient.authPublickey(config.username, config.privateKeyPath)
             } else {
-                client.authPassword(config.username, config.password)
+                newClient.authPassword(config.username, config.password)
             }
-
-            val finalCommand = if (useSudo) {
-                // Using -S to read password from stdin
-                "echo '${config.sudoPassword}' | sudo -S $command"
-            } else {
-                command
-            }
-
-            client.startSession().use { session ->
-                val cmd = session.exec(finalCommand)
-                val output = cmd.inputStream.bufferedReader().readText()
-                val error = cmd.errorStream.bufferedReader().readText()
-                cmd.join()
-                
-                if (cmd.exitStatus == 0) {
-                    Result.success(output)
-                } else {
-                    Result.failure(IOException("Command failed with exit code ${cmd.exitStatus}: $error"))
-                }
-            }
+            return newClient
         } catch (e: Exception) {
-            Result.failure(e)
-        } finally {
             try {
-                client.disconnect()
-            } catch (e: Exception) {
+                newClient.close()
+            } catch (_: Exception) {
+                // Ignore cleanup errors
+            }
+            throw e
+        }
+    }
+
+    private fun disconnectInternal() {
+        val oldClient = client
+        client = null
+        activeConfig = null
+        if (oldClient != null) {
+            try {
+                oldClient.close()
+            } catch (_: Exception) {
                 // Ignore disconnect errors
             }
         }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: SshClientManager? = null
+
+        fun getInstance(): SshClientManager =
+            instance ?: synchronized(this) {
+                instance ?: SshClientManager().also { instance = it }
+            }
     }
 }
