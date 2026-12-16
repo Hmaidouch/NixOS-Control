@@ -139,8 +139,18 @@ class SshClientManager private constructor(
             newClient.timeout = 10000
             newClient.connect(resolvedHost, config.port)
 
-            if (config.useSshKey && config.privateKeyPath.isNotEmpty()) {
-                newClient.authPublickey(config.username, config.privateKeyPath)
+            if (config.useSshKey) {
+                if (config.privateKeyPath.isBlank()) {
+                    throw IOException("SSH private key is not configured")
+                }
+                if (config.privateKeyPassphrase.isNotEmpty()) {
+                    newClient.authPublickey(
+                        config.username,
+                        newClient.loadKeys(config.privateKeyPath, config.privateKeyPassphrase)
+                    )
+                } else {
+                    newClient.authPublickey(config.username, config.privateKeyPath)
+                }
             } else {
                 newClient.authPassword(config.username, config.password)
             }

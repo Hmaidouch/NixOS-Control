@@ -1,5 +1,7 @@
 package com.example.myapplication.viewmodel
 
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.model.ConnectionState
@@ -53,6 +55,9 @@ class ControlViewModel(
 
     fun getHostKeyFingerprint(host: String, port: Int): String? =
         securityHelper.getHostKeyFingerprint(host, port)
+
+    fun importPrivateKey(contentResolver: ContentResolver, uri: Uri): Result<String> =
+        securityHelper.importPrivateKey(contentResolver, uri)
 
     fun resetHostKey(host: String, port: Int) {
         securityHelper.clearHostKeyFingerprint(host, port)

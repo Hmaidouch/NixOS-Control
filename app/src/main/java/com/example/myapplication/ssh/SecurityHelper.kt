@@ -1,16 +1,22 @@
 package com.example.myapplication.ssh
 
+import android.content.ContentResolver
 import android.content.Context
+import android.net.Uri
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 
 class SecurityHelper(context: Context) {
-    private val masterKey = MasterKey.Builder(context)
+    private val appContext = context.applicationContext
+    private val masterKey = MasterKey.Builder(appContext)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
 
     private val sharedPreferences = EncryptedSharedPreferences.create(
-        context,
+        appContext,
         "secure_ssh_prefs",
         masterKey,
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
@@ -26,6 +32,7 @@ class SecurityHelper(context: Context) {
             putString("sudoPassword", config.sudoPassword)
             putBoolean("useSshKey", config.useSshKey)
             putString("privateKeyPath", config.privateKeyPath)
+            putString("privateKeyPassphrase", config.privateKeyPassphrase)
             apply()
         }
     }
@@ -38,8 +45,36 @@ class SecurityHelper(context: Context) {
             password = sharedPreferences.getString("password", "") ?: "",
             sudoPassword = sharedPreferences.getString("sudoPassword", "") ?: "",
             useSshKey = sharedPreferences.getBoolean("useSshKey", false),
-            privateKeyPath = sharedPreferences.getString("privateKeyPath", "") ?: ""
+            privateKeyPath = sharedPreferences.getString("privateKeyPath", "") ?: "",
+            privateKeyPassphrase = sharedPreferences.getString("privateKeyPassphrase", "") ?: ""
         )
+    }
+
+    fun importPrivateKey(contentResolver: ContentResolver, uri: Uri): Result<String> = runCatching {
+        val target = File(appContext.filesDir, "ssh_private_key")
+        val temp = File(appContext.filesDir, "ssh_private_key.tmp")
+
+        val input = contentResolver.openInputStream(uri)
+            ?: throw IOException("Could not open the selected key file")
+        input.use { source ->
+            FileOutputStream(temp).use { destination ->
+                source.copyTo(destination)
+                destination.fd.sync()
+            }
+        }
+
+        if (temp.length() == 0L) {
+            temp.delete()
+            throw IOException("The selected key file is empty")
+        }
+
+        if (target.exists()) target.delete()
+        if (!temp.renameTo(target)) {
+            temp.copyTo(target, overwrite = true)
+            temp.delete()
+        }
+
+        target.absolutePath
     }
 
     private fun hostKeyPrefKey(host: String, port: Int): String =

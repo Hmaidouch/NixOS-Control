@@ -1,5 +1,7 @@
 package com.example.myapplication.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,11 +14,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SshConfig
 import com.example.myapplication.viewmodel.ControlViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.Collections
@@ -34,10 +40,34 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     var password by remember { mutableStateOf(config.password) }
     var sudoPassword by remember { mutableStateOf(config.sudoPassword) }
     var sameAsSsh by remember { mutableStateOf(false) }
+    var useSshKey by remember { mutableStateOf(config.useSshKey) }
+    var privateKeyPath by remember { mutableStateOf(config.privateKeyPath) }
+    var privateKeyPassphrase by remember { mutableStateOf(config.privateKeyPassphrase) }
+    var keyImportError by remember { mutableStateOf<String?>(null) }
+    var importingKey by remember { mutableStateOf(false) }
     var hostKeyRevision by remember { mutableStateOf(0) }
     val parsedPort = port.toIntOrNull() ?: 22
     val savedHostKey = remember(host, port, hostKeyRevision) {
         viewModel.getHostKeyFingerprint(host, parsedPort)
+    }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val keyPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                importingKey = true
+                val result = withContext(Dispatchers.IO) {
+                    viewModel.importPrivateKey(context.contentResolver, uri)
+                }
+                result.onSuccess {
+                    privateKeyPath = it
+                    keyImportError = null
+                }.onFailure {
+                    keyImportError = it.message ?: "Failed to import private key"
+                }
+                importingKey = false
+            }
+        }
     }
 
     // State for managing actions (Add/Edit)
@@ -102,9 +132,76 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 onValueChange = { password = it },
                 label = { Text("SSH Password") },
                 visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !useSshKey
             )
-            
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = useSshKey, onCheckedChange = {
+                    useSshKey = it
+                    keyImportError = null
+                })
+                Text("Use SSH Key")
+            }
+
+            if (useSshKey) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (privateKeyPath.isBlank()) {
+                                "No private key selected"
+                            } else {
+                                "Selected key: ${privateKeyPath.substringAfterLast('/')}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = { keyPicker.launch(arrayOf("*/*")) },
+                            enabled = !importingKey,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (importingKey) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text("Choose Private Key")
+                        }
+                        keyImportError?.let { error ->
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (privateKeyPath.isBlank()) {
+                            Text(
+                                text = "Select a private key file before saving.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        OutlinedTextField(
+                            value = privateKeyPassphrase,
+                            onValueChange = { privateKeyPassphrase = it },
+                            label = { Text("Key Passphrase (optional)") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = sameAsSsh, onCheckedChange = { 
                     sameAsSsh = it
@@ -122,9 +219,24 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 enabled = !sameAsSsh
             )
 
-            Button(onClick = {
-                viewModel.updateConfig(SshConfig(host, parsedPort, username, password, sudoPassword))
-            }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    viewModel.updateConfig(
+                        SshConfig(
+                            host = host,
+                            port = parsedPort,
+                            username = username,
+                            password = password,
+                            sudoPassword = sudoPassword,
+                            useSshKey = useSshKey,
+                            privateKeyPath = privateKeyPath,
+                            privateKeyPassphrase = privateKeyPassphrase
+                        )
+                    )
+                },
+                enabled = !(useSshKey && privateKeyPath.isBlank()),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Save Connection")
             }
 
