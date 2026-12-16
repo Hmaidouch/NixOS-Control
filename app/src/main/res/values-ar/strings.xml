@@ -32,6 +32,10 @@
     <string name="retry">إعادة المحاولة</string>
 
     <!-- Settings screen -->
+    <string name="language">اللغة</string>
+    <string name="language_system">لغة النظام الافتراضية</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
     <string name="back">رجوع</string>
     <string name="phone_ip">عنوان IP للهاتف: %1$s</string>
     <string name="connection_settings">إعدادات الاتصال</string>

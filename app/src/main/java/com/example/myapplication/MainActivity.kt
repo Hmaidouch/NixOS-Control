@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,11 +30,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LanguageManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         val database = AppDatabase.getDatabase(this)
-        val securityHelper = SecurityHelper(applicationContext)
+        val localizedContext = LanguageManager.wrapContext(applicationContext)
+        val securityHelper = SecurityHelper(localizedContext)
         val sshClientManager = SshClientManager.getInstance(securityHelper)
         val repository = ComputerControlRepository(database.actionDao(), securityHelper, sshClientManager)
         
@@ -43,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 val viewModel: ControlViewModel = viewModel(
                     factory = object : ViewModelProvider.Factory {
                         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                            return ControlViewModel(repository, securityHelper, applicationContext) as T
+                            return ControlViewModel(repository, securityHelper, localizedContext) as T
                         }
                     }
                 )

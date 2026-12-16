@@ -32,6 +32,10 @@
     <string name="retry">Retry</string>
 
     <!-- Settings screen -->
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
     <string name="back">Back</string>
     <string name="phone_ip">Phone IP: %1$s</string>
     <string name="connection_settings">Connection Settings</string>

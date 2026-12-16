@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.LanguageManager
 import com.example.myapplication.R
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SshConfig
@@ -66,6 +68,14 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
         viewModel.getHostKeyFingerprint(host, parsedPort)
     }
     val context = LocalContext.current
+    var appLanguage by rememberSaveable { mutableStateOf(LanguageManager.getLanguage(context)) }
+    val onLanguageSelected: (String) -> Unit = { language ->
+        if (appLanguage != language) {
+            appLanguage = language
+            LanguageManager.setLanguage(context, language)
+            LanguageManager.findActivity(context)?.recreate()
+        }
+    }
     val unknownText = stringResource(R.string.unknown)
     val appVersion = remember(context, unknownText) {
         runCatching {
@@ -169,6 +179,40 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(text = stringResource(R.string.phone_ip, deviceIp ?: unknownText), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.language),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    listOf(
+                        LanguageManager.SYSTEM to R.string.language_system,
+                        LanguageManager.ENGLISH to R.string.language_english,
+                        LanguageManager.ARABIC to R.string.language_arabic
+                    ).forEach { (code, labelRes) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onLanguageSelected(code) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = appLanguage == code,
+                                onClick = { onLanguageSelected(code) }
+                            )
+                            Text(stringResource(labelRes))
+                        }
+                    }
                 }
             }
 

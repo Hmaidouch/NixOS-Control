@@ -12,6 +12,7 @@ import java.io.IOException
 
 class SecurityHelper(context: Context) {
     private val appContext = context.applicationContext
+    private val resourcesContext = context
     private val masterKey = MasterKey.Builder(appContext)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
@@ -56,7 +57,7 @@ class SecurityHelper(context: Context) {
         val temp = File(appContext.filesDir, "ssh_private_key.tmp")
 
         val input = contentResolver.openInputStream(uri)
-            ?: throw IOException(appContext.getString(R.string.error_open_key_file))
+            ?: throw IOException(resourcesContext.getString(R.string.error_open_key_file))
         input.use { source ->
             FileOutputStream(temp).use { destination ->
                 source.copyTo(destination)
@@ -66,7 +67,7 @@ class SecurityHelper(context: Context) {
 
         if (temp.length() == 0L) {
             temp.delete()
-            throw IOException(appContext.getString(R.string.error_empty_key_file))
+            throw IOException(resourcesContext.getString(R.string.error_empty_key_file))
         }
 
         if (target.exists()) target.delete()
