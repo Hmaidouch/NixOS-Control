@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,18 +35,18 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     val actions by viewModel.actions.collectAsState()
     val deviceIp = remember { getLocalIpAddress() }
 
-    var host by remember { mutableStateOf(config.host) }
-    var port by remember { mutableStateOf(config.port.toString()) }
-    var username by remember { mutableStateOf(config.username) }
-    var password by remember { mutableStateOf(config.password) }
-    var sudoPassword by remember { mutableStateOf(config.sudoPassword) }
-    var sameAsSsh by remember { mutableStateOf(false) }
-    var useSshKey by remember { mutableStateOf(config.useSshKey) }
-    var privateKeyPath by remember { mutableStateOf(config.privateKeyPath) }
-    var privateKeyPassphrase by remember { mutableStateOf(config.privateKeyPassphrase) }
-    var keyImportError by remember { mutableStateOf<String?>(null) }
+    var host by rememberSaveable { mutableStateOf(config.host) }
+    var port by rememberSaveable { mutableStateOf(config.port.toString()) }
+    var username by rememberSaveable { mutableStateOf(config.username) }
+    var password by rememberSaveable { mutableStateOf(config.password) }
+    var sudoPassword by rememberSaveable { mutableStateOf(config.sudoPassword) }
+    var sameAsSsh by rememberSaveable { mutableStateOf(false) }
+    var useSshKey by rememberSaveable { mutableStateOf(config.useSshKey) }
+    var privateKeyPath by rememberSaveable { mutableStateOf(config.privateKeyPath) }
+    var privateKeyPassphrase by rememberSaveable { mutableStateOf(config.privateKeyPassphrase) }
+    var keyImportError by rememberSaveable { mutableStateOf<String?>(null) }
     var importingKey by remember { mutableStateOf(false) }
-    var hostKeyRevision by remember { mutableStateOf(0) }
+    var hostKeyRevision by rememberSaveable { mutableStateOf(0) }
     val parsedPort = port.toIntOrNull() ?: 22
     val savedHostKey = remember(host, port, hostKeyRevision) {
         viewModel.getHostKeyFingerprint(host, parsedPort)

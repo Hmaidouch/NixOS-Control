@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.model.AppDatabase
@@ -47,8 +48,12 @@ class MainActivity : ComponentActivity() {
                     }
                 )
                 
-                var currentScreen by remember { mutableStateOf("control") }
-                
+                var currentScreen by rememberSaveable { mutableStateOf("control") }
+
+                BackHandler(enabled = currentScreen == "settings") {
+                    currentScreen = "control"
+                }
+
                 if (currentScreen == "control") {
                     ControlScreen(
                         viewModel = viewModel,
