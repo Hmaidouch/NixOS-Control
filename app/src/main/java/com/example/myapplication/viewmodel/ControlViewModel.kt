@@ -10,12 +10,19 @@ import com.example.myapplication.repository.ComputerControlRepository
 import com.example.myapplication.ssh.SecurityHelper
 import com.example.myapplication.ssh.SshConfig
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class SnackbarEvent(
+    val message: String,
+    val isError: Boolean = false,
+    val retry: (() -> Unit)? = null
+)
 
 class ControlViewModel(
     private val repository: ComputerControlRepository,
@@ -43,6 +50,13 @@ class ControlViewModel(
     val firefoxBusy: StateFlow<Boolean> = _firefoxBusy
 
     private var volumeSyncJob: Job? = null
+
+    private val _snackbarEvents = Channel<SnackbarEvent>(Channel.BUFFERED)
+    val snackbarEvents = _snackbarEvents.receiveAsFlow()
+
+    private fun notify(message: String, isError: Boolean = false, retry: (() -> Unit)? = null) {
+        _snackbarEvents.trySend(SnackbarEvent(message, isError, retry))
+    }
 
     val actions: StateFlow<List<CustomAction>> = repository.allActions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -126,8 +140,11 @@ class ControlViewModel(
             val result = repository.lastResult.value
             if (result?.isSuccess == true) {
                 _connectionState.value = ConnectionState.Connected
+                notify("Action '${action.name}' completed")
             } else {
-                _connectionState.value = ConnectionState.Error(result?.exceptionOrNull()?.message ?: "Unknown error")
+                val message = result?.exceptionOrNull()?.message ?: "Unknown error"
+                _connectionState.value = ConnectionState.Error(message)
+                notify("Action failed: $message", isError = true, retry = { executeAction(action) })
             }
         }
     }
@@ -139,10 +156,13 @@ class ControlViewModel(
             val result = repository.testConnection()
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
+                notify("Connected successfully")
                 refreshVolume()
                 refreshFirefoxStatus()
             } else {
-                _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Connection failed")
+                val message = result.exceptionOrNull()?.message ?: "Connection failed"
+                _connectionState.value = ConnectionState.Error(message)
+                notify("Connection failed: $message", isError = true, retry = { testConnection() })
             }
         }
     }
@@ -157,7 +177,9 @@ class ControlViewModel(
                     _connectionState.value = ConnectionState.Connected
                 }
             } else {
-                _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Failed to read volume")
+                val message = result.exceptionOrNull()?.message ?: "Failed to read volume"
+                _connectionState.value = ConnectionState.Error(message)
+                notify("Failed to read volume: $message", isError = true, retry = { refreshVolume() })
             }
         }
     }
@@ -169,7 +191,14 @@ class ControlViewModel(
             try {
                 repository.isFirefoxRunning()
                     .onSuccess { _firefoxRunning.value = it }
-                    .onFailure { _firefoxRunning.value = null }
+                    .onFailure { error ->
+                        _firefoxRunning.value = null
+                        notify(
+                            "Failed to read Firefox status: ${error.message ?: "Unknown error"}",
+                            isError = true,
+                            retry = { refreshFirefoxStatus() }
+                        )
+                    }
             } finally {
                 _firefoxBusy.value = false
             }
@@ -185,6 +214,11 @@ class ControlViewModel(
                 if (current == null) {
                     _firefoxRunning.value = null
                     _connectionState.value = ConnectionState.Error("تعذر معرفة حالة Firefox. تحقق من الاتصال.")
+                    notify(
+                        "Failed to read Firefox status",
+                        isError = true,
+                        retry = { toggleFirefox() }
+                    )
                     return@launch
                 }
                 val target = !current
@@ -192,10 +226,11 @@ class ControlViewModel(
                 if (result.isSuccess) {
                     _firefoxRunning.value = target
                     _connectionState.value = ConnectionState.Connected
+                    notify(if (target) "Firefox network turned ON" else "Firefox network turned OFF")
                 } else {
-                    _connectionState.value = ConnectionState.Error(
-                        result.exceptionOrNull()?.message ?: "فشل تغيير حالة Firefox"
-                    )
+                    val message = result.exceptionOrNull()?.message ?: "فشل تغيير حالة Firefox"
+                    _connectionState.value = ConnectionState.Error(message)
+                    notify("Failed to toggle Firefox: $message", isError = true, retry = { toggleFirefox() })
                 }
             } finally {
                 _firefoxBusy.value = false
@@ -218,8 +253,11 @@ class ControlViewModel(
             _isSettingVolume.value = false
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
+                notify("Volume set to $target%")
             } else {
-                _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Failed to set volume")
+                val message = result.exceptionOrNull()?.message ?: "Failed to set volume"
+                _connectionState.value = ConnectionState.Error(message)
+                notify("Failed to set volume: $message", isError = true, retry = { commitVolume(target.toFloat()) })
             }
         }
     }

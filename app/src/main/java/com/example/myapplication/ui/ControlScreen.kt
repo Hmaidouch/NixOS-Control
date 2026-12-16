@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.ConnectionState
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.viewmodel.ControlViewModel
+import kotlinx.coroutines.flow.collect
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,12 +34,27 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     val firefoxBusy by viewModel.firefoxBusy.collectAsState()
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
     var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val controlsEnabled = connectionState !is ConnectionState.Connecting &&
         connectionState !is ConnectionState.NotConfigured
 
     LaunchedEffect(Unit) {
         viewModel.refreshVolume()
         viewModel.refreshFirefoxStatus()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.snackbarEvents.collect { event ->
+            val result = snackbarHostState.showSnackbar(
+                message = event.message,
+                actionLabel = if (event.retry != null) "Retry" else null,
+                withDismissAction = true,
+                duration = if (event.isError) SnackbarDuration.Long else SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                event.retry?.invoke()
+            }
+        }
     }
 
     LaunchedEffect(volumePercent, isSettingVolume) {
@@ -48,6 +64,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("NixOS Control") },
@@ -157,13 +174,6 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                 }
             }
 
-            if (connectionState is ConnectionState.Error) {
-                Text(
-                    text = (connectionState as ConnectionState.Error).message,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 16.dp)
-                )
-            }
         }
     }
 
