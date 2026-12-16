@@ -86,9 +86,23 @@ class ControlViewModel(
         return false
     }
 
-    fun addAction(name: String, command: String, icon: String, requiresSudo: Boolean) {
+    fun addAction(
+        name: String,
+        command: String,
+        icon: String,
+        requiresSudo: Boolean,
+        requiresConfirmation: Boolean = false
+    ) {
         viewModelScope.launch {
-            repository.addAction(CustomAction(name = name, command = command, iconName = icon, requiresSudo = requiresSudo))
+            repository.addAction(
+                CustomAction(
+                    name = name,
+                    command = command,
+                    iconName = icon,
+                    requiresSudo = requiresSudo,
+                    requiresConfirmation = requiresConfirmation
+                )
+            )
         }
     }
 

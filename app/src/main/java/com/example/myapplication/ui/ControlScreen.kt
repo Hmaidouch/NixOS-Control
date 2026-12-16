@@ -146,7 +146,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                         title = action.name,
                         icon = getIconForName(action.iconName),
                         onClick = {
-                            if (action.name.lowercase().contains("shutdown")) {
+                            if (action.requiresConfirmation) {
                                 actionToConfirm = action
                             } else {
                                 viewModel.executeAction(action)

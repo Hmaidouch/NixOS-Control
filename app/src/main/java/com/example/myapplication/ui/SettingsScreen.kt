@@ -76,6 +76,7 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     var actionCommand by remember { mutableStateOf("") }
     var actionIcon by remember { mutableStateOf("Terminal") }
     var actionSudo by remember { mutableStateOf(true) }
+    var actionConfirm by remember { mutableStateOf(false) }
 
     // Reset fields when editingAction changes
     LaunchedEffect(editingAction) {
@@ -84,11 +85,13 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             actionCommand = editingAction!!.command
             actionIcon = editingAction!!.iconName
             actionSudo = editingAction!!.requiresSudo
+            actionConfirm = editingAction!!.requiresConfirmation
         } else {
             actionName = ""
             actionCommand = ""
             actionIcon = "Terminal"
             actionSudo = true
+            actionConfirm = false
         }
     }
 
@@ -298,6 +301,11 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                         Text("Use Sudo")
                     }
 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = actionConfirm, onCheckedChange = { actionConfirm = it })
+                        Text("Ask for confirmation before running")
+                    }
+
                     Row(modifier = Modifier.align(Alignment.End)) {
                         if (editingAction != null) {
                             TextButton(onClick = { editingAction = null }) {
@@ -308,13 +316,20 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                             onClick = {
                                 if (actionName.isNotBlank() && actionCommand.isNotBlank()) {
                                     if (editingAction == null) {
-                                        viewModel.addAction(actionName, actionCommand, actionIcon, actionSudo)
+                                        viewModel.addAction(
+                                            actionName,
+                                            actionCommand,
+                                            actionIcon,
+                                            actionSudo,
+                                            actionConfirm
+                                        )
                                     } else {
                                         viewModel.updateAction(editingAction!!.copy(
                                             name = actionName,
                                             command = actionCommand,
                                             iconName = actionIcon,
-                                            requiresSudo = actionSudo
+                                            requiresSudo = actionSudo,
+                                            requiresConfirmation = actionConfirm
                                         ))
                                         editingAction = null
                                     }

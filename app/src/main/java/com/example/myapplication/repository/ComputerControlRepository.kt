@@ -42,7 +42,15 @@ class ComputerControlRepository(
                 actionDao.insertAction(CustomAction(name = "Test LS", command = "ls", iconName = "Terminal", requiresSudo = false))
             }
             if (currentActions.none { it.name == "Shutdown" }) {
-                actionDao.insertAction(CustomAction(name = "Shutdown", command = "shutdown -h now", iconName = "Power", requiresSudo = true))
+                actionDao.insertAction(
+                    CustomAction(
+                        name = "Shutdown",
+                        command = "shutdown -h now",
+                        iconName = "Power",
+                        requiresSudo = true,
+                        requiresConfirmation = true
+                    )
+                )
             }
         }
     }
