@@ -62,13 +62,23 @@ class SshClientManager private constructor() {
         val ssh = ensureConnected(config)
         return ssh.startSession().use { session ->
             val finalCommand = if (useSudo) {
-                // Using -S to read password from stdin
-                "echo '${config.sudoPassword}' | sudo -S $command"
+                // Read the password from stdin (-S) instead of putting it on the
+                // command line through echo. The password is never visible in ps.
+                "sudo -S -p '' $command"
             } else {
                 command
             }
 
             val cmd = session.exec(finalCommand)
+            if (useSudo) {
+                // Send the sudo password over the session stdin and close it (EOF)
+                // so sudo executes the command. This also supports passwords that
+                // contain quotes or shell special characters.
+                cmd.outputStream.use { stdin ->
+                    stdin.write("${config.sudoPassword}\n".toByteArray(Charsets.UTF_8))
+                    stdin.flush()
+                }
+            }
             val output = cmd.inputStream.bufferedReader().readText()
             val error = cmd.errorStream.bufferedReader().readText()
             cmd.join()
