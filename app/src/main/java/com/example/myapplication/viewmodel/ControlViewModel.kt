@@ -115,9 +115,14 @@ class ControlViewModel(
 
     fun refreshFirefoxStatus() {
         viewModelScope.launch {
-            repository.isFirefoxRunning()
-                .onSuccess { _firefoxRunning.value = it }
-                .onFailure { _firefoxRunning.value = null }
+            _firefoxBusy.value = true
+            try {
+                repository.isFirefoxRunning()
+                    .onSuccess { _firefoxRunning.value = it }
+                    .onFailure { _firefoxRunning.value = null }
+            } finally {
+                _firefoxBusy.value = false
+            }
         }
     }
 

@@ -50,6 +50,12 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             TopAppBar(
                 title = { Text("NixOS Control") },
                 actions = {
+                    IconButton(onClick = {
+                        viewModel.refreshVolume()
+                        viewModel.refreshFirefoxStatus()
+                    }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh status")
+                    }
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
@@ -104,7 +110,8 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                 running = firefoxRunning,
                 busy = firefoxBusy,
                 enabled = connectionState !is ConnectionState.Connecting,
-                onClick = { viewModel.toggleFirefox() }
+                onClick = { viewModel.toggleFirefox() },
+                onRefresh = { viewModel.refreshFirefoxStatus() }
             )
 
             LazyVerticalGrid(
@@ -179,7 +186,8 @@ fun FirefoxToggleCard(
     running: Boolean?,
     busy: Boolean,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRefresh: () -> Unit
 ) {
     val dotColor = when (running) {
         true -> Color(0xFF16A34A)
@@ -234,6 +242,12 @@ fun FirefoxToggleCard(
                         style = MaterialTheme.typography.labelLarge,
                         color = dotColor
                     )
+                }
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = enabled && !busy
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh Firefox status")
                 }
             }
         }

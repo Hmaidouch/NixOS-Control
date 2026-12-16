@@ -61,7 +61,8 @@ class ComputerControlRepository(
             return Result.failure(IOException("SSH is not configured"))
         }
         // Always exit successfully so a stopped Firefox is not confused with an SSH failure.
-        val command = "if pgrep -x firefox >/dev/null 2>&1 || pgrep -x firefox-bin >/dev/null 2>&1; then echo running; else echo stopped; fi"
+        // Match process names such as firefox, firefox-bin, firefox-esr, firefox-nightly, etc.
+        val command = "if ps -eo comm= 2>/dev/null | grep -qE '^firefox'; then echo running; else echo stopped; fi"
         return sshClientManager.executeCommand(config, command, useSudo = false)
             .map { output -> output.trim().equals("running", ignoreCase = true) }
     }
