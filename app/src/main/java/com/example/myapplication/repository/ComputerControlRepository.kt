@@ -144,13 +144,6 @@ class ComputerControlRepository(
         )
     }
 
-    private fun parseWpctlVolumePercent(output: String): Int? {
-        val match = Regex("([0-9]+(?:\\.[0-9]+)?)").find(output) ?: return null
-        val raw = match.value.toFloatOrNull() ?: return null
-        val percent = if (raw <= 1.5f) raw * 100f else raw
-        return percent.toInt().coerceIn(0, 100)
-    }
-
     suspend fun testConnection(): Result<String> {
         val config = configuredConfig() ?: return notConfiguredResult()
         return sshClientManager.executeCommand(config, "whoami")
