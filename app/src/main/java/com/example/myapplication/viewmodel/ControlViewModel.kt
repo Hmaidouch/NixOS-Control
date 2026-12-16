@@ -51,6 +51,16 @@ class ControlViewModel(
         }
     }
 
+    fun getHostKeyFingerprint(host: String, port: Int): String? =
+        securityHelper.getHostKeyFingerprint(host, port)
+
+    fun resetHostKey(host: String, port: Int) {
+        securityHelper.clearHostKeyFingerprint(host, port)
+        viewModelScope.launch {
+            repository.disconnect()
+        }
+    }
+
     fun updateConfig(newConfig: SshConfig) {
         _sshConfig.value = newConfig
         securityHelper.saveConfig(newConfig)

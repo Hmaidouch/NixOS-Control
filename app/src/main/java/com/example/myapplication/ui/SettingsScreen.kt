@@ -34,6 +34,11 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
     var password by remember { mutableStateOf(config.password) }
     var sudoPassword by remember { mutableStateOf(config.sudoPassword) }
     var sameAsSsh by remember { mutableStateOf(false) }
+    var hostKeyRevision by remember { mutableStateOf(0) }
+    val parsedPort = port.toIntOrNull() ?: 22
+    val savedHostKey = remember(host, port, hostKeyRevision) {
+        viewModel.getHostKeyFingerprint(host, parsedPort)
+    }
 
     // State for managing actions (Add/Edit)
     var editingAction by remember { mutableStateOf<CustomAction?>(null) }
@@ -118,9 +123,36 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             )
 
             Button(onClick = {
-                viewModel.updateConfig(SshConfig(host, port.toIntOrNull() ?: 22, username, password, sudoPassword))
+                viewModel.updateConfig(SshConfig(host, parsedPort, username, password, sudoPassword))
             }, modifier = Modifier.fillMaxWidth()) {
                 Text("Save Connection")
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("SSH Host Key (Trust On First Use)", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = savedHostKey ?: "Not trusted yet. The server key will be saved on the first connection.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.resetHostKey(host, parsedPort)
+                            hostKeyRevision++
+                        },
+                        enabled = savedHostKey != null
+                    ) {
+                        Text("Reset Host Key")
+                    }
+                }
             }
 
             HorizontalDivider()

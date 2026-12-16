@@ -32,8 +32,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         
         val database = AppDatabase.getDatabase(this)
-        val securityHelper = SecurityHelper(this)
-        val sshClientManager = SshClientManager.getInstance()
+        val securityHelper = SecurityHelper(applicationContext)
+        val sshClientManager = SshClientManager.getInstance(securityHelper)
         val repository = ComputerControlRepository(database.actionDao(), securityHelper, sshClientManager)
         
         enableEdgeToEdge()

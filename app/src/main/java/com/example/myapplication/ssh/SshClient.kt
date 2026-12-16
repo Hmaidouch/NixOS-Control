@@ -6,12 +6,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.schmizz.sshj.SSHClient
-import net.schmizz.sshj.transport.verification.PromiscuousVerifier
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.io.IOException
 import java.security.Security
 
-class SshClientManager private constructor() {
+class SshClientManager private constructor(
+    private val securityHelper: SecurityHelper
+) {
 
     private val mutex = Mutex()
     private var client: SSHClient? = null
@@ -131,7 +132,9 @@ class SshClientManager private constructor() {
                 config.host
             }
 
-            newClient.addHostKeyVerifier(PromiscuousVerifier())
+            newClient.addHostKeyVerifier(
+                TrustOnFirstUseHostKeyVerifier(config.host, config.port, securityHelper)
+            )
             newClient.connectTimeout = 5000
             newClient.timeout = 10000
             newClient.connect(resolvedHost, config.port)
@@ -169,9 +172,9 @@ class SshClientManager private constructor() {
         @Volatile
         private var instance: SshClientManager? = null
 
-        fun getInstance(): SshClientManager =
+        fun getInstance(securityHelper: SecurityHelper): SshClientManager =
             instance ?: synchronized(this) {
-                instance ?: SshClientManager().also { instance = it }
+                instance ?: SshClientManager(securityHelper).also { instance = it }
             }
     }
 }

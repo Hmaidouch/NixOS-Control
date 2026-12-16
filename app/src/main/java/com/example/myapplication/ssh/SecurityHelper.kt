@@ -41,4 +41,22 @@ class SecurityHelper(context: Context) {
             privateKeyPath = sharedPreferences.getString("privateKeyPath", "") ?: ""
         )
     }
+
+    private fun hostKeyPrefKey(host: String, port: Int): String =
+        "host_key_${host.trim().lowercase()}:$port"
+
+    fun getHostKeyFingerprint(host: String, port: Int): String? =
+        sharedPreferences.getString(hostKeyPrefKey(host, port), null)
+
+    fun saveHostKeyFingerprint(host: String, port: Int, fingerprint: String) {
+        sharedPreferences.edit()
+            .putString(hostKeyPrefKey(host, port), fingerprint)
+            .apply()
+    }
+
+    fun clearHostKeyFingerprint(host: String, port: Int) {
+        sharedPreferences.edit()
+            .remove(hostKeyPrefKey(host, port))
+            .apply()
+    }
 }

@@ -133,4 +133,6 @@ class ComputerControlRepository(
         val config = configuredConfig() ?: return notConfiguredResult()
         return sshClientManager.executeCommand(config, "whoami")
     }
+
+    suspend fun disconnect() = sshClientManager.disconnect()
 }
