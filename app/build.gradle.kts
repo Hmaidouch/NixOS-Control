@@ -6,7 +6,8 @@ plugins {
 }
 
 val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
-val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
+// Resolve relative paths against the repository root, not the :app module directory.
+val releaseKeystoreFile = releaseKeystorePath?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
 val hasReleaseSigning = releaseKeystoreFile?.exists() == true && releaseKeystoreFile.length() > 0
 
 // Release builds must never silently fall back to the throwaway debug key: every
