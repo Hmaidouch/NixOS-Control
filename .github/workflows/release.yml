@@ -84,6 +84,8 @@ jobs:
         run: |
           mkdir -p build-artifacts
           cp app/build/outputs/apk/release/*.apk build-artifacts/NixOS-Control-${{ github.ref_name || 'latest' }}.apk
+          # Stable asset name used by the README link: always points to the latest release.
+          cp app/build/outputs/apk/release/*.apk build-artifacts/NixOS-Control-latest.apk
 
       - name: Create GitHub Release & Upload APK
         uses: softprops/action-gh-release@v2

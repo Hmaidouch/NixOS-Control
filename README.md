@@ -1,6 +1,6 @@
 # Linux Remote Control 🐧📱
 
-[![Download APK](https://img.shields.io/badge/Download-APK-green?style=for-the-badge&logo=android)](https://github.com/Hmaidouch/NixOS-Control/raw/main/releases/NixOS-Control-v1.0.apk)
+[![Download APK](https://img.shields.io/badge/Download-APK-green?style=for-the-badge&logo=android)](https://github.com/Hmaidouch/NixOS-Control/releases/latest/download/NixOS-Control-latest.apk)
 
 **Linux Remote Control** is a clean, modern Android dashboard designed to control **any Linux distribution** (NixOS, Ubuntu, Arch, Fedora, Debian, etc.) over a local network via SSH. 
 
@@ -57,7 +57,7 @@ networking.firewall.allowedTCPPorts = [ 22 ];
 ```
 
 ### 2. App Setup
-1. Download and install the [Release APK](https://github.com/Hmaidouch/NixOS-Control/raw/main/releases/NixOS-Control-v1.0.apk).
+1. Download and install the [latest Release APK](https://github.com/Hmaidouch/NixOS-Control/releases/latest/download/NixOS-Control-latest.apk).
 2. Tap the **Settings (⚙️)** icon.
 3. Enter your PC's IP (or `.local` hostname), Username, and Password.
 4. Save and use the **Test Connection** button to verify.
