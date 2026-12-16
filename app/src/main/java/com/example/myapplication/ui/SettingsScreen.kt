@@ -2,21 +2,30 @@ package com.example.myapplication.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SshConfig
@@ -27,6 +36,7 @@ import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.Collections
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,11 +83,26 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
 
     // State for managing actions (Add/Edit)
     var editingAction by remember { mutableStateOf<CustomAction?>(null) }
+    var actionToDelete by remember { mutableStateOf<CustomAction?>(null) }
     var actionName by remember { mutableStateOf("") }
     var actionCommand by remember { mutableStateOf("") }
     var actionIcon by remember { mutableStateOf("Terminal") }
+    var actionColor by remember { mutableStateOf("Blue") }
     var actionSudo by remember { mutableStateOf(true) }
     var actionConfirm by remember { mutableStateOf(false) }
+
+    // Local copy used while dragging to reorder actions smoothly.
+    var localActions by remember { mutableStateOf<List<CustomAction>>(emptyList()) }
+    var draggingActionId by remember { mutableStateOf<Int?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val latestActions by rememberUpdatedState(actions)
+    val itemPitchPx = with(LocalDensity.current) { 72.dp.toPx() }
+
+    LaunchedEffect(actions) {
+        if (draggingActionId == null) {
+            localActions = actions
+        }
+    }
 
     // Reset fields when editingAction changes
     LaunchedEffect(editingAction) {
@@ -85,12 +110,14 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             actionName = editingAction!!.name
             actionCommand = editingAction!!.command
             actionIcon = editingAction!!.iconName
+            actionColor = editingAction!!.colorName
             actionSudo = editingAction!!.requiresSudo
             actionConfirm = editingAction!!.requiresConfirmation
         } else {
             actionName = ""
             actionCommand = ""
             actionIcon = "Terminal"
+            actionColor = "Blue"
             actionSudo = true
             actionConfirm = false
         }
@@ -274,32 +301,95 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
             HorizontalDivider()
 
             Text("Manage Buttons", style = MaterialTheme.typography.titleMedium)
-            
+            Text(
+                text = "Built-in controls (Volume and Firefox Network) are shown on the Control screen. Custom buttons below can be reordered by long-pressing the drag handle and dragging.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             // Add/Edit action form
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (editingAction == null) "Add New Button" else "Edit Button", style = MaterialTheme.typography.labelLarge)
                     OutlinedTextField(value = actionName, onValueChange = { actionName = it }, label = { Text("Button Name") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = actionCommand, onValueChange = { actionCommand = it }, label = { Text("Shell Command") }, modifier = Modifier.fillMaxWidth())
-                    
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Icon: ")
-                        val icons = listOf("Terminal", "Power", "Wifi", "Lock", "Refresh")
-                        var expanded by remember { mutableStateOf(false) }
+                        var iconExpanded by remember { mutableStateOf(false) }
                         Box {
-                            TextButton(onClick = { expanded = true }) { Text(actionIcon) }
-                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                                icons.forEach { icon ->
-                                    DropdownMenuItem(text = { Text(icon) }, onClick = { 
-                                        actionIcon = icon
-                                        expanded = false
-                                    })
+                            TextButton(onClick = { iconExpanded = true }) {
+                                Icon(
+                                    getIconForName(actionIcon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(actionIcon)
+                            }
+                            DropdownMenu(
+                                expanded = iconExpanded,
+                                onDismissRequest = { iconExpanded = false }
+                            ) {
+                                ACTION_ICON_NAMES.forEach { icon ->
+                                    DropdownMenuItem(
+                                        text = { Text(icon) },
+                                        leadingIcon = {
+                                            Icon(getIconForName(icon), contentDescription = null)
+                                        },
+                                        onClick = {
+                                            actionIcon = icon
+                                            iconExpanded = false
+                                        }
+                                    )
                                 }
                             }
                         }
                         Spacer(Modifier.weight(1f))
                         Checkbox(checked = actionSudo, onCheckedChange = { actionSudo = it })
                         Text("Use Sudo")
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Color: ")
+                        var colorExpanded by remember { mutableStateOf(false) }
+                        Box {
+                            TextButton(onClick = { colorExpanded = true }) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .background(getActionColor(actionColor))
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(actionColor)
+                            }
+                            DropdownMenu(
+                                expanded = colorExpanded,
+                                onDismissRequest = { colorExpanded = false }
+                            ) {
+                                ACTION_COLOR_NAMES.forEach { colorName ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(14.dp)
+                                                        .clip(CircleShape)
+                                                        .background(getActionColor(colorName))
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(colorName)
+                                            }
+                                        },
+                                        onClick = {
+                                            actionColor = colorName
+                                            colorExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,7 +412,8 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                             actionCommand,
                                             actionIcon,
                                             actionSudo,
-                                            actionConfirm
+                                            actionConfirm,
+                                            actionColor
                                         )
                                     } else {
                                         viewModel.updateAction(editingAction!!.copy(
@@ -330,7 +421,8 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                                             command = actionCommand,
                                             iconName = actionIcon,
                                             requiresSudo = actionSudo,
-                                            requiresConfirmation = actionConfirm
+                                            requiresConfirmation = actionConfirm,
+                                            colorName = actionColor
                                         ))
                                         editingAction = null
                                     }
@@ -347,24 +439,143 @@ fun SettingsScreen(viewModel: ControlViewModel, onNavigateBack: () -> Unit) {
                 }
             }
 
-            // List existing actions
-            actions.forEach { action ->
-                ListItem(
-                    headlineContent = { Text(action.name) },
-                    supportingContent = { Text(action.command) },
-                    trailingContent = {
-                        Row {
-                            IconButton(onClick = { editingAction = action }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { viewModel.deleteAction(action) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+            // Reorderable list of existing actions
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                localActions.forEach { action ->
+                    key(action.id) {
+                        val isDragging = draggingActionId == action.id
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (isDragging) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            tonalElevation = if (isDragging) 4.dp else 0.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .graphicsLayer {
+                                    translationY = if (isDragging) dragOffsetY else 0f
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .pointerInput(action.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    localActions = latestActions
+                                                    draggingActionId = action.id
+                                                    dragOffsetY = 0f
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    val currentList = localActions.toMutableList()
+                                                    val currentIndex = currentList.indexOfFirst { it.id == action.id }
+                                                    if (currentIndex != -1) {
+                                                        dragOffsetY += dragAmount.y
+                                                        val steps = (dragOffsetY / itemPitchPx).roundToInt()
+                                                        if (steps != 0) {
+                                                            val targetIndex = (currentIndex + steps)
+                                                                .coerceIn(0, currentList.lastIndex)
+                                                            if (targetIndex != currentIndex) {
+                                                                val moved = currentList.removeAt(currentIndex)
+                                                                currentList.add(targetIndex, moved)
+                                                                localActions = currentList
+                                                                dragOffsetY = 0f
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    draggingActionId = null
+                                                    dragOffsetY = 0f
+                                                    viewModel.reorderActions(localActions)
+                                                },
+                                                onDragCancel = {
+                                                    draggingActionId = null
+                                                    dragOffsetY = 0f
+                                                    localActions = latestActions
+                                                }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.DragHandle,
+                                        contentDescription = "Drag to reorder",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = action.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = action.command,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                IconButton(onClick = { editingAction = action }) {
+                                    Icon(
+                                        Icons.Default.Edit,
+                                        contentDescription = "Edit",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                IconButton(onClick = { actionToDelete = action }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Delete",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
                         }
                     }
-                )
+                }
             }
         }
+    }
+
+    actionToDelete?.let { action ->
+        AlertDialog(
+            onDismissRequest = { actionToDelete = null },
+            title = { Text("Delete button?") },
+            text = { Text("Are you sure you want to delete '${action.name}'?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteAction(action)
+                    if (editingAction?.id == action.id) {
+                        editingAction = null
+                    }
+                    actionToDelete = null
+                }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { actionToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

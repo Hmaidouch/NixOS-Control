@@ -152,16 +152,25 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                 onRefresh = { viewModel.refreshFirefoxStatus() }
             )
 
+            Text(
+                text = "Custom Buttons",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(actions) { action ->
+                items(actions, key = { it.id }) { action ->
                     ActionButton(
                         title = action.name,
                         icon = getIconForName(action.iconName),
+                        color = getActionColor(action.colorName),
                         onClick = {
                             if (action.requiresConfirmation) {
                                 actionToConfirm = action
@@ -196,18 +205,6 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                 }
             }
         )
-    }
-}
-
-fun getIconForName(name: String): ImageVector {
-    return when (name) {
-        "Power" -> Icons.Default.PowerSettingsNew
-        "Wifi" -> Icons.Default.SignalWifiStatusbar4Bar
-        "WifiOff" -> Icons.Default.SignalWifiOff
-        "Terminal" -> Icons.Default.Terminal
-        "Lock" -> Icons.Default.Lock
-        "Refresh" -> Icons.Default.Refresh
-        else -> Icons.Default.Code
     }
 }
 
@@ -312,7 +309,13 @@ fun ConnectionStatus(state: ConnectionState) {
 }
 
 @Composable
-fun ActionButton(title: String, icon: ImageVector, onClick: () -> Unit, enabled: Boolean) {
+fun ActionButton(
+    title: String,
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit,
+    enabled: Boolean
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -320,7 +323,11 @@ fun ActionButton(title: String, icon: ImageVector, onClick: () -> Unit, enabled:
             .fillMaxWidth()
             .height(80.dp), // Slightly shorter for grid
         shape = MaterialTheme.shapes.large,
-        contentPadding = PaddingValues(8.dp)
+        contentPadding = PaddingValues(8.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = color,
+            contentColor = Color.White
+        )
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

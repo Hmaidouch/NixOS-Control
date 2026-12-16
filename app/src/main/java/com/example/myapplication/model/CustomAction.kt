@@ -10,5 +10,7 @@ data class CustomAction(
     val command: String,
     val iconName: String, // اسم الأيقونة تجريب اكشن جيتهاب من Material Icons
     val requiresSudo: Boolean = true,
-    val requiresConfirmation: Boolean = false
+    val requiresConfirmation: Boolean = false,
+    val sortOrder: Int = 0,
+    val colorName: String = "Blue"
 )

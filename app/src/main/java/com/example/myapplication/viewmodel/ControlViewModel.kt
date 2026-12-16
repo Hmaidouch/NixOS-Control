@@ -105,7 +105,8 @@ class ControlViewModel(
         command: String,
         icon: String,
         requiresSudo: Boolean,
-        requiresConfirmation: Boolean = false
+        requiresConfirmation: Boolean = false,
+        colorName: String = "Blue"
     ) {
         viewModelScope.launch {
             repository.addAction(
@@ -114,7 +115,8 @@ class ControlViewModel(
                     command = command,
                     iconName = icon,
                     requiresSudo = requiresSudo,
-                    requiresConfirmation = requiresConfirmation
+                    requiresConfirmation = requiresConfirmation,
+                    colorName = colorName
                 )
             )
         }
@@ -123,6 +125,12 @@ class ControlViewModel(
     fun updateAction(action: CustomAction) {
         viewModelScope.launch {
             repository.addAction(action) // Room's OnConflictStrategy.REPLACE will handle the update
+        }
+    }
+
+    fun reorderActions(actions: List<CustomAction>) {
+        viewModelScope.launch {
+            repository.reorderActions(actions)
         }
     }
 

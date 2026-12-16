@@ -55,7 +55,21 @@ class ComputerControlRepository(
         }
     }
 
-    suspend fun addAction(action: CustomAction) = actionDao.insertAction(action)
+    suspend fun addAction(action: CustomAction) {
+        val actionToInsert = if (action.id == 0) {
+            action.copy(sortOrder = actionDao.getMaxSortOrder() + 1)
+        } else {
+            action
+        }
+        actionDao.insertAction(actionToInsert)
+    }
+
+    suspend fun reorderActions(actions: List<CustomAction>) {
+        actionDao.updateActions(
+            actions.mapIndexed { index, action -> action.copy(sortOrder = index) }
+        )
+    }
+
     suspend fun deleteAction(action: CustomAction) = actionDao.deleteAction(action)
 
     private fun configuredConfig(): SshConfig? =
