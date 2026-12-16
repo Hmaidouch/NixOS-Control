@@ -8,4 +8,6 @@ data class SshConfig(
     val sudoPassword: String = "",
     val useSshKey: Boolean = false,
     val privateKeyPath: String = ""
-)
+) {
+    fun isConfigured(): Boolean = host.isNotBlank() && username.isNotBlank()
+}

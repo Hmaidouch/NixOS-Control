@@ -33,6 +33,8 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     val firefoxBusy by viewModel.firefoxBusy.collectAsState()
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
     var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
+    val controlsEnabled = connectionState !is ConnectionState.Connecting &&
+        connectionState !is ConnectionState.NotConfigured
 
     LaunchedEffect(Unit) {
         viewModel.refreshVolume()
@@ -50,10 +52,13 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             TopAppBar(
                 title = { Text("NixOS Control") },
                 actions = {
-                    IconButton(onClick = {
-                        viewModel.refreshVolume()
-                        viewModel.refreshFirefoxStatus()
-                    }) {
+                    IconButton(
+                        onClick = {
+                            viewModel.refreshVolume()
+                            viewModel.refreshFirefoxStatus()
+                        },
+                        enabled = controlsEnabled
+                    ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh status")
                     }
                     IconButton(onClick = onNavigateToSettings) {
@@ -71,6 +76,22 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ConnectionStatus(connectionState)
+
+            if (connectionState is ConnectionState.NotConfigured) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    Text(
+                        text = "Configure SSH in Settings to connect.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onNavigateToSettings) {
+                        Text("Open Settings")
+                    }
+                }
+            }
 
             Card(
                 modifier = Modifier
@@ -96,7 +117,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                         },
                         onValueChangeFinished = { viewModel.commitVolume(volumeSliderValue) },
                         valueRange = 0f..100f,
-                        enabled = connectionState !is ConnectionState.Connecting && !isSettingVolume
+                        enabled = controlsEnabled && !isSettingVolume
                     )
                     Text(
                         text = if (isSettingVolume) "Applying volume..." else "Drag to adjust volume (uses wpctl)",
@@ -109,7 +130,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
             FirefoxToggleCard(
                 running = firefoxRunning,
                 busy = firefoxBusy,
-                enabled = connectionState !is ConnectionState.Connecting,
+                enabled = controlsEnabled,
                 onClick = { viewModel.toggleFirefox() },
                 onRefresh = { viewModel.refreshFirefoxStatus() }
             )
@@ -131,7 +152,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                                 viewModel.executeAction(action)
                             }
                         },
-                        enabled = connectionState !is ConnectionState.Connecting
+                        enabled = controlsEnabled
                     )
                 }
             }
@@ -268,6 +289,7 @@ fun FirefoxToggleCard(
 fun ConnectionStatus(state: ConnectionState) {
     val statusText = when (state) {
         is ConnectionState.Idle -> "Disconnected"
+        is ConnectionState.NotConfigured -> "Not configured"
         is ConnectionState.Connecting -> "Connecting..."
         is ConnectionState.Connected -> "Connected"
         is ConnectionState.Error -> "Error"

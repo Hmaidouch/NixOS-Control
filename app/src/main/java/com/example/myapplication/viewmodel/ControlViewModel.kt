@@ -20,11 +20,13 @@ class ControlViewModel(
     private val securityHelper: SecurityHelper
 ) : ViewModel() {
 
-    private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
-    val connectionState: StateFlow<ConnectionState> = _connectionState
-
     private val _sshConfig = MutableStateFlow(securityHelper.getConfig())
     val sshConfig: StateFlow<SshConfig> = _sshConfig
+
+    private val _connectionState = MutableStateFlow<ConnectionState>(
+        if (_sshConfig.value.isConfigured()) ConnectionState.Idle else ConnectionState.NotConfigured
+    )
+    val connectionState: StateFlow<ConnectionState> = _connectionState
 
     private val _volumePercent = MutableStateFlow(20)
     val volumePercent: StateFlow<Int> = _volumePercent
@@ -52,6 +54,21 @@ class ControlViewModel(
     fun updateConfig(newConfig: SshConfig) {
         _sshConfig.value = newConfig
         securityHelper.saveConfig(newConfig)
+        if (!newConfig.isConfigured()) {
+            _connectionState.value = ConnectionState.NotConfigured
+            _firefoxRunning.value = null
+        } else if (_connectionState.value is ConnectionState.NotConfigured ||
+            _connectionState.value is ConnectionState.Error
+        ) {
+            _connectionState.value = ConnectionState.Idle
+        }
+    }
+
+    private fun ensureConfigured(): Boolean {
+        if (_sshConfig.value.isConfigured()) return true
+        _connectionState.value = ConnectionState.NotConfigured
+        _firefoxRunning.value = null
+        return false
     }
 
     fun addAction(name: String, command: String, icon: String, requiresSudo: Boolean) {
@@ -73,6 +90,7 @@ class ControlViewModel(
     }
 
     fun executeAction(action: CustomAction) {
+        if (!ensureConfigured()) return
         viewModelScope.launch {
             _connectionState.value = ConnectionState.Connecting
             repository.executeAction(action)
@@ -86,6 +104,7 @@ class ControlViewModel(
     }
 
     fun testConnection() {
+        if (!ensureConfigured()) return
         viewModelScope.launch {
             _connectionState.value = ConnectionState.Connecting
             val result = repository.testConnection()
@@ -100,6 +119,7 @@ class ControlViewModel(
     }
 
     fun refreshVolume() {
+        if (!ensureConfigured()) return
         viewModelScope.launch {
             val result = repository.getVolumePercent()
             if (result.isSuccess) {
@@ -114,6 +134,7 @@ class ControlViewModel(
     }
 
     fun refreshFirefoxStatus() {
+        if (!ensureConfigured()) return
         viewModelScope.launch {
             _firefoxBusy.value = true
             try {
@@ -127,7 +148,7 @@ class ControlViewModel(
     }
 
     fun toggleFirefox() {
-        if (_firefoxBusy.value) return
+        if (_firefoxBusy.value || !ensureConfigured()) return
         viewModelScope.launch {
             _firefoxBusy.value = true
             try {
@@ -158,6 +179,7 @@ class ControlViewModel(
     }
 
     fun commitVolume(percent: Float) {
+        if (!ensureConfigured()) return
         val target = percent.toInt().coerceIn(0, 100)
         _volumePercent.value = target
         volumeSyncJob?.cancel()

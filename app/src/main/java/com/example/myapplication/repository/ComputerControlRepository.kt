@@ -4,6 +4,7 @@ import com.example.myapplication.model.ActionDao
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SecurityHelper
 import com.example.myapplication.ssh.SshClientManager
+import com.example.myapplication.ssh.SshConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,17 +50,24 @@ class ComputerControlRepository(
     suspend fun addAction(action: CustomAction) = actionDao.insertAction(action)
     suspend fun deleteAction(action: CustomAction) = actionDao.deleteAction(action)
 
+    private fun configuredConfig(): SshConfig? =
+        securityHelper.getConfig().takeIf { it.isConfigured() }
+
+    private fun <T> notConfiguredResult(): Result<T> =
+        Result.failure(IOException("SSH is not configured"))
+
     suspend fun executeAction(action: CustomAction) {
-        val config = securityHelper.getConfig()
+        val config = configuredConfig()
+        if (config == null) {
+            _lastResult.value = notConfiguredResult()
+            return
+        }
         val result = sshClientManager.executeCommand(config, action.command, useSudo = action.requiresSudo)
         _lastResult.value = result
     }
 
     suspend fun isFirefoxRunning(): Result<Boolean> {
-        val config = securityHelper.getConfig()
-        if (config.host.isBlank() || config.username.isBlank()) {
-            return Result.failure(IOException("SSH is not configured"))
-        }
+        val config = configuredConfig() ?: return notConfiguredResult()
         // Use the NixOS helper script that reports the state of the isolated Firefox
         // network namespace (it prints "Firefox network: ON" or "... OFF").
         return sshClientManager.executeCommand(config, "firefox-net-status", useSudo = true)
@@ -70,7 +78,7 @@ class ComputerControlRepository(
     }
 
     suspend fun setFirefoxRunning(running: Boolean): Result<String> {
-        val config = securityHelper.getConfig()
+        val config = configuredConfig() ?: return notConfiguredResult()
         val command = if (running) "firefox-net-on" else "firefox-net-off"
         val result = sshClientManager.executeCommand(config, command, useSudo = true)
         _lastResult.value = result
@@ -78,9 +86,9 @@ class ComputerControlRepository(
     }
 
     suspend fun setVolumePercent(percent: Int): Result<String> {
+        val config = configuredConfig() ?: return notConfiguredResult()
         val clamped = percent.coerceIn(0, 100)
         val value = String.format(java.util.Locale.US, "%.2f", clamped / 100.0)
-        val config = securityHelper.getConfig()
         val command = "wpctl set-volume @DEFAULT_AUDIO_SINK@ $value"
         val result = sshClientManager.executeCommand(config, command, useSudo = false)
         _lastResult.value = result
@@ -88,7 +96,12 @@ class ComputerControlRepository(
     }
 
     suspend fun getVolumePercent(): Result<Int> {
-        val config = securityHelper.getConfig()
+        val config = configuredConfig()
+        if (config == null) {
+            val error = IOException("SSH is not configured")
+            _lastResult.value = Result.failure(error)
+            return Result.failure(error)
+        }
         val result = sshClientManager.executeCommand(config, "wpctl get-volume @DEFAULT_AUDIO_SINK@", useSudo = false)
         return result.fold(
             onSuccess = { output ->
@@ -117,7 +130,7 @@ class ComputerControlRepository(
     }
 
     suspend fun testConnection(): Result<String> {
-        val config = securityHelper.getConfig()
+        val config = configuredConfig() ?: return notConfiguredResult()
         return sshClientManager.executeCommand(config, "whoami")
     }
 }
