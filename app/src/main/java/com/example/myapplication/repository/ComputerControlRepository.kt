@@ -22,9 +22,11 @@ class ComputerControlRepository(
     suspend fun initializeDefaults() {
         val actions = actionDao.getAllActionsList()
         
-        // Remove old Network Manager actions
+        // Remove old actions that are now handled by dedicated UI controls.
         actions.forEach { action ->
-            if (action.name == "Disable Network" || action.name == "Enable Network") {
+            if (action.name == "Disable Network" || action.name == "Enable Network" ||
+                action.name == "Firefox ON" || action.name == "Firefox OFF"
+            ) {
                 actionDao.deleteAction(action)
             }
         }
@@ -32,12 +34,6 @@ class ComputerControlRepository(
         if (actionDao.getCount() == 0 || (actionDao.getCount() == 1 && actions.any { it.name == "Shutdown" })) {
             // Add new defaults if they don't exist
             val currentActions = actionDao.getAllActionsList()
-            if (currentActions.none { it.name == "Firefox ON" }) {
-                actionDao.insertAction(CustomAction(name = "Firefox ON", command = "firefox-net-on", iconName = "Wifi", requiresSudo = true))
-            }
-            if (currentActions.none { it.name == "Firefox OFF" }) {
-                actionDao.insertAction(CustomAction(name = "Firefox OFF", command = "firefox-net-off", iconName = "WifiOff", requiresSudo = true))
-            }
             if (currentActions.none { it.name == "Volume 20%" }) {
                 actionDao.insertAction(CustomAction(name = "Volume 20%", command = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 20%", iconName = "Refresh", requiresSudo = false))
             }
@@ -57,6 +53,25 @@ class ComputerControlRepository(
         val config = securityHelper.getConfig()
         val result = sshClientManager.executeCommand(config, action.command, useSudo = action.requiresSudo)
         _lastResult.value = result
+    }
+
+    suspend fun isFirefoxRunning(): Result<Boolean> {
+        val config = securityHelper.getConfig()
+        if (config.host.isBlank() || config.username.isBlank()) {
+            return Result.failure(IOException("SSH is not configured"))
+        }
+        // Always exit successfully so a stopped Firefox is not confused with an SSH failure.
+        val command = "if pgrep -x firefox >/dev/null 2>&1 || pgrep -x firefox-bin >/dev/null 2>&1; then echo running; else echo stopped; fi"
+        return sshClientManager.executeCommand(config, command, useSudo = false)
+            .map { output -> output.trim().equals("running", ignoreCase = true) }
+    }
+
+    suspend fun setFirefoxRunning(running: Boolean): Result<String> {
+        val config = securityHelper.getConfig()
+        val command = if (running) "firefox-net-on" else "firefox-net-off"
+        val result = sshClientManager.executeCommand(config, command, useSudo = true)
+        _lastResult.value = result
+        return result
     }
 
     suspend fun setVolumePercent(percent: Int): Result<String> {

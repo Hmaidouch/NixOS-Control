@@ -1,15 +1,20 @@
 package com.example.myapplication.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.model.ConnectionState
@@ -24,11 +29,14 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     val actions by viewModel.actions.collectAsState()
     val volumePercent by viewModel.volumePercent.collectAsState()
     val isSettingVolume by viewModel.isSettingVolume.collectAsState()
+    val firefoxRunning by viewModel.firefoxRunning.collectAsState()
+    val firefoxBusy by viewModel.firefoxBusy.collectAsState()
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
     var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshVolume()
+        viewModel.refreshFirefoxStatus()
     }
 
     LaunchedEffect(volumePercent, isSettingVolume) {
@@ -91,6 +99,13 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                     )
                 }
             }
+
+            FirefoxToggleCard(
+                running = firefoxRunning,
+                busy = firefoxBusy,
+                enabled = connectionState !is ConnectionState.Connecting,
+                onClick = { viewModel.toggleFirefox() }
+            )
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
@@ -155,6 +170,83 @@ fun getIconForName(name: String): ImageVector {
         "Lock" -> Icons.Default.Lock
         "Refresh" -> Icons.Default.Refresh
         else -> Icons.Default.Code
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FirefoxToggleCard(
+    running: Boolean?,
+    busy: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val dotColor = when (running) {
+        true -> Color(0xFF16A34A)
+        false -> Color(0xFFDC2626)
+        null -> MaterialTheme.colorScheme.outline
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+    ) {
+        Card(
+            onClick = onClick,
+            enabled = enabled && !busy,
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Language, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Firefox", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = when (running) {
+                            true -> "Tap to turn off"
+                            false -> "Tap to turn on"
+                            null -> "Tap to check status"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = when (running) {
+                            true -> "Running"
+                            false -> "Stopped"
+                            null -> "Unknown"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = dotColor
+                    )
+                }
+            }
+        }
+        // Status dot overlapping the top edge of the card.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-7).dp)
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+        )
     }
 }
 

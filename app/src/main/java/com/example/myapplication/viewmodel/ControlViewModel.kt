@@ -32,6 +32,12 @@ class ControlViewModel(
     private val _isSettingVolume = MutableStateFlow(false)
     val isSettingVolume: StateFlow<Boolean> = _isSettingVolume
 
+    private val _firefoxRunning = MutableStateFlow<Boolean?>(null)
+    val firefoxRunning: StateFlow<Boolean?> = _firefoxRunning
+
+    private val _firefoxBusy = MutableStateFlow(false)
+    val firefoxBusy: StateFlow<Boolean> = _firefoxBusy
+
     private var volumeSyncJob: Job? = null
 
     val actions: StateFlow<List<CustomAction>> = repository.allActions
@@ -86,6 +92,7 @@ class ControlViewModel(
             if (result.isSuccess) {
                 _connectionState.value = ConnectionState.Connected
                 refreshVolume()
+                refreshFirefoxStatus()
             } else {
                 _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Connection failed")
             }
@@ -102,6 +109,41 @@ class ControlViewModel(
                 }
             } else {
                 _connectionState.value = ConnectionState.Error(result.exceptionOrNull()?.message ?: "Failed to read volume")
+            }
+        }
+    }
+
+    fun refreshFirefoxStatus() {
+        viewModelScope.launch {
+            repository.isFirefoxRunning()
+                .onSuccess { _firefoxRunning.value = it }
+                .onFailure { _firefoxRunning.value = null }
+        }
+    }
+
+    fun toggleFirefox() {
+        if (_firefoxBusy.value) return
+        viewModelScope.launch {
+            _firefoxBusy.value = true
+            try {
+                val current = _firefoxRunning.value ?: repository.isFirefoxRunning().getOrNull()
+                if (current == null) {
+                    _firefoxRunning.value = null
+                    _connectionState.value = ConnectionState.Error("تعذر معرفة حالة Firefox. تحقق من الاتصال.")
+                    return@launch
+                }
+                val target = !current
+                val result = repository.setFirefoxRunning(target)
+                if (result.isSuccess) {
+                    _firefoxRunning.value = target
+                    _connectionState.value = ConnectionState.Connected
+                } else {
+                    _connectionState.value = ConnectionState.Error(
+                        result.exceptionOrNull()?.message ?: "فشل تغيير حالة Firefox"
+                    )
+                }
+            } finally {
+                _firefoxBusy.value = false
             }
         }
     }
