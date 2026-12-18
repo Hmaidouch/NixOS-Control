@@ -27,6 +27,7 @@ Output:
   build-artifacts/NixOS-Control-v<version>.apk
   build-artifacts/NixOS-Control-latest.apk
   build-artifacts/version.txt
+  ~/Share/NixOS-Control-latest.apk (when ~/Share exists)
 EOF
   exit 0
 fi
@@ -210,8 +211,17 @@ cp "$APK" "$ROOT/build-artifacts/NixOS-Control-v$VERSION.apk"
 cp "$APK" "$ROOT/build-artifacts/NixOS-Control-latest.apk"
 printf '%s\n' "$VERSION" > "$ROOT/build-artifacts/version.txt"
 
+# Keep the phone-facing share in sync so Obtainium can pick up the new build.
+SHARE_DIR="${NIXOS_CONTROL_SHARE_DIR:-$HOME/Share}"
+if [[ -d "$SHARE_DIR" ]]; then
+  cp "$APK" "$SHARE_DIR/NixOS-Control-latest.apk"
+fi
+
 echo
 echo "Build complete:"
 echo "  build-artifacts/NixOS-Control-v$VERSION.apk"
 echo "  build-artifacts/NixOS-Control-latest.apk"
+if [[ -d "$SHARE_DIR" ]]; then
+  echo "  $SHARE_DIR/NixOS-Control-latest.apk"
+fi
 echo "Publish with: ./scripts/publish-release.sh $VERSION"

@@ -115,6 +115,24 @@ The script checks that the current commit is pushed, creates the GitHub Release 
 
 > **Note:** Use the same `release.keystore` as GitHub Actions so locally built and CI-built APKs can update each other without a signature mismatch.
 
+### Install on your phone with Obtainium
+
+Obtainium cannot read SMB shares or local paths; it needs a direct HTTP(S) URL. Build output is automatically copied to `~/Share` when that folder exists. Serve it with HTTP Range support:
+
+```bash
+python3 scripts/serve-share.py ~/Share --port 8000
+```
+
+Then add this URL in Obtainium (use your PC's LAN IP):
+
+```text
+http://192.168.8.150:8000/NixOS-Control-latest.apk
+```
+
+> Do not use `python3 -m http.server`: it ignores HTTP `Range` requests, and Obtainium needs them to read the APK version, otherwise it reports "Could not determine release version".
+
+On NixOS, the same server can run permanently as the `share-http` systemd service with TCP port `8000` opened in the firewall.
+
 ---
 
 ## 🛠️ Tech Stack
