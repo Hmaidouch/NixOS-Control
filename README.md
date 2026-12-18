@@ -80,7 +80,7 @@ You can build a signed release APK and publish it to GitHub Releases entirely fr
    ```bash
    export GITHUB_TOKEN=github_pat_...
    ```
-4. **JDK 25** — on NixOS, `shell.nix` is used automatically; nothing else to install.
+4. **JDK 25** — if Android Studio is installed, its bundled JBR 25 is reused automatically (no download). Otherwise `nix-shell` fetches JDK 25 via `shell.nix`.
 
 ### Build a release APK
 
