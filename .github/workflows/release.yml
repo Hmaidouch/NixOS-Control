@@ -47,11 +47,19 @@ jobs:
         run: |
           RUN_NUMBER=${{ github.run_number }}
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            VERSION="${GITHUB_REF_NAME#v}"
+            echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+            IFS='.' read -r V_MAJOR V_MINOR V_PATCH <<< "$VERSION"
+            V_PATCH="${V_PATCH%%-*}"
+            if [[ "$V_MAJOR" =~ ^[0-9]+$ && "$V_MINOR" =~ ^[0-9]+$ && "$V_PATCH" =~ ^[0-9]+$ ]]; then
+              echo "VERSION_CODE=$((V_MAJOR * 10000 + V_MINOR * 100 + V_PATCH))" >> "$GITHUB_ENV"
+            else
+              echo "VERSION_CODE=$((1000 + RUN_NUMBER))" >> "$GITHUB_ENV"
+            fi
           else
             echo "VERSION_NAME=1.0.1-dev.${RUN_NUMBER}" >> "$GITHUB_ENV"
+            echo "VERSION_CODE=$((1000 + RUN_NUMBER))" >> "$GITHUB_ENV"
           fi
-          echo "VERSION_CODE=$((1000 + RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Build Release APK
         env:

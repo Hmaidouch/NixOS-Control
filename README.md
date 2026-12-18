@@ -64,6 +64,59 @@ networking.firewall.allowedTCPPorts = [ 22 ];
 
 ---
 
+## 🖥️ Local Build & Publish (No Android Studio)
+
+You can build a signed release APK and publish it to GitHub Releases entirely from the terminal.
+
+### One-time setup
+
+1. **Release keystore** — place your existing `release.keystore` in the project root (same keystore used by GitHub Actions secrets).
+2. **Signing credentials** — create `keystore.properties` (gitignored):
+   ```bash
+   cp keystore.properties.example keystore.properties
+   ```
+   Fill in the same values as the `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` GitHub secrets.
+3. **GitHub token** (only needed to publish) — export a token with **Contents: Read and write**:
+   ```bash
+   export GITHUB_TOKEN=github_pat_...
+   ```
+4. **JDK 25** — on NixOS, `shell.nix` is used automatically; nothing else to install.
+
+### Build a release APK
+
+```bash
+./scripts/build-release.sh
+```
+
+Omit the version to automatically use the next patch version after the latest local tag (e.g. `v1.0.27` → `1.0.28`). You can also pass one explicitly:
+
+```bash
+./scripts/build-release.sh 1.0.28
+```
+
+Output is written to `build-artifacts/`:
+
+- `NixOS-Control-v1.0.28.apk`
+- `NixOS-Control-latest.apk`
+
+### Publish to GitHub Releases
+
+```bash
+./scripts/publish-release.sh
+```
+
+Or pass the version explicitly:
+
+```bash
+./scripts/publish-release.sh 1.0.28
+```
+
+The script checks that the current commit is pushed, creates the GitHub Release (tag `v1.0.28`) and uploads both APKs. The README "latest release" download link keeps working because `NixOS-Control-latest.apk` is always updated.
+
+> **Note:** Use the same `release.keystore` as GitHub Actions so locally built and CI-built APKs can update each other without a signature mismatch.
+
+---
+
 ## 🛠️ Tech Stack
 - **Language:** Kotlin
 - **UI Framework:** Jetpack Compose (Material 3)
