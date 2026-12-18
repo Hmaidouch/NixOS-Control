@@ -3,6 +3,7 @@ package com.example.myapplication.viewmodel
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.R
@@ -54,10 +55,21 @@ class ControlViewModel(
 
     private var volumeSyncJob: Job? = null
 
-    private val _snackbarEvents = Channel<SnackbarEvent>(Channel.BUFFERED)
+    private val _snackbarEvents = Channel<SnackbarEvent>(Channel.CONFLATED)
     val snackbarEvents = _snackbarEvents.receiveAsFlow()
 
+    private var lastNotificationMessage: String? = null
+    private var lastNotificationAt = 0L
+
     private fun notify(message: String, isError: Boolean = false, retry: (() -> Unit)? = null) {
+        val now = SystemClock.elapsedRealtime()
+        // Rapid repeated taps produce the same message many times. Keep only
+        // one notification per short window so snackbars do not queue up.
+        if (message == lastNotificationMessage && now - lastNotificationAt < 1500L) {
+            return
+        }
+        lastNotificationMessage = message
+        lastNotificationAt = now
         _snackbarEvents.trySend(SnackbarEvent(message, isError, retry))
     }
 

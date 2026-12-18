@@ -22,7 +22,7 @@ import com.example.myapplication.R
 import com.example.myapplication.model.ConnectionState
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.viewmodel.ControlViewModel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,7 +47,10 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     }
 
     LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { event ->
+        viewModel.snackbarEvents.collectLatest { event ->
+            // Replace the currently visible snackbar instead of queueing a new
+            // one for every tap.
+            snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = event.message,
                 actionLabel = if (event.retry != null) retryLabel else null,
