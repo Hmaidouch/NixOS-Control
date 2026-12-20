@@ -10,9 +10,10 @@ While it was originally developed for NixOS, it works perfectly with any Linux m
 ## Screenshots :
 
 <div align="center">
-  <img width="220" alt="Dashboard" src="https://github.com/user-attachments/assets/c35dfb63-023c-4716-a046-585a08f067e1" />
-  <img width="220" alt="Settings" src="https://github.com/user-attachments/assets/a96316c1-d1fc-4769-b9ad-bd0273f63a8a" />
-  <img width="220" alt="Control" src="https://github.com/user-attachments/assets/a76b92db-cc06-4525-b5a4-13f7ff6c207b" />
+  <img width="220" alt="Dashboard" src="screenshots/dashboard.jpg" />
+  <img width="220" alt="Mouse &amp; Keyboard" src="screenshots/mouse-keyboard.jpg" />
+  <img width="220" alt="Settings - Connection" src="screenshots/settings-connection.jpg" />
+  <img width="220" alt="Settings - Buttons" src="screenshots/settings-buttons.jpg" />
 </div>
 
 ## 🚀 Key Features
