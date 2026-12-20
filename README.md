@@ -1,5 +1,7 @@
 # Linux Remote Control 🐧📱
 
+**🌐 English | [العربية](README.ar.md)**
+
 [![Download APK](https://img.shields.io/badge/Download-APK-green?style=for-the-badge&logo=android)](https://github.com/Hmaidouch/NixOS-Control/releases/latest/download/NixOS-Control-latest.apk)
 
 **Linux Remote Control** is a clean, modern Android dashboard designed to control **any Linux distribution** (NixOS, Ubuntu, Arch, Fedora, Debian, etc.) over a local network via SSH.
