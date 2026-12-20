@@ -27,13 +27,19 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit) {
+fun ControlScreen(
+    viewModel: ControlViewModel,
+    onNavigateToSettings: () -> Unit,
+    onNavigateToMouse: () -> Unit
+) {
     val connectionState by viewModel.connectionState.collectAsState()
     val actions by viewModel.actions.collectAsState()
     val volumePercent by viewModel.volumePercent.collectAsState()
     val isSettingVolume by viewModel.isSettingVolume.collectAsState()
     val firefoxRunning by viewModel.firefoxRunning.collectAsState()
     val firefoxBusy by viewModel.firefoxBusy.collectAsState()
+    val keyboardLocked by viewModel.keyboardLocked.collectAsState()
+    val keyboardLockBusy by viewModel.keyboardLockBusy.collectAsState()
     var actionToConfirm by remember { mutableStateOf<CustomAction?>(null) }
     var volumeSliderValue by remember { mutableFloatStateOf(volumePercent.toFloat()) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -44,6 +50,7 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
     LaunchedEffect(Unit) {
         viewModel.refreshVolume()
         viewModel.refreshFirefoxStatus()
+        viewModel.refreshKeyboardLockStatus()
     }
 
     LaunchedEffect(Unit) {
@@ -83,6 +90,9 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                         enabled = controlsEnabled
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh_status))
+                    }
+                    IconButton(onClick = onNavigateToMouse) {
+                        Icon(Icons.Default.Mouse, contentDescription = stringResource(R.string.mouse_and_keyboard))
                     }
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
@@ -156,6 +166,14 @@ fun ControlScreen(viewModel: ControlViewModel, onNavigateToSettings: () -> Unit)
                 enabled = controlsEnabled,
                 onClick = { viewModel.toggleFirefox() },
                 onRefresh = { viewModel.refreshFirefoxStatus() }
+            )
+
+            KeyboardLockToggleCard(
+                locked = keyboardLocked,
+                busy = keyboardLockBusy,
+                enabled = controlsEnabled,
+                onClick = { viewModel.toggleKeyboardLock() },
+                onRefresh = { viewModel.refreshKeyboardLockStatus() }
             )
 
             Text(
@@ -290,6 +308,102 @@ fun FirefoxToggleCard(
             }
         }
         // Status dot overlapping the top edge of the card.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-7).dp)
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+        )
+    }
+}
+
+@Composable
+fun KeyboardLockToggleCard(
+    locked: Boolean?,
+    busy: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    val dotColor = when (locked) {
+        true -> Color(0xFFDC2626) // Keyboard disabled (locked)
+        false -> Color(0xFF16A34A) // Keyboard active
+        null -> MaterialTheme.colorScheme.outline
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+    ) {
+        Card(
+            onClick = onClick,
+            enabled = enabled && !busy,
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (locked == true) Icons.Default.Lock else Icons.Default.Keyboard,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.keyboard_lock_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(
+                            when (locked) {
+                                true -> R.string.tap_to_enable_keyboard
+                                false -> R.string.tap_to_disable_keyboard
+                                null -> R.string.tap_to_check_status
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(
+                            when (locked) {
+                                true -> R.string.keyboard_state_locked
+                                false -> R.string.keyboard_state_unlocked
+                                null -> R.string.unknown
+                            }
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = dotColor
+                    )
+                }
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = enabled && !busy
+                ) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.refresh_keyboard_lock_status)
+                    )
+                }
+            }
+        }
+        // Status dot overlapping the top edge of the card, matching FirefoxToggleCard.
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)

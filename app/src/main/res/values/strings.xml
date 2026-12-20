@@ -126,4 +126,42 @@
     <!-- Key import errors -->
     <string name="error_open_key_file">Could not open the selected key file</string>
     <string name="error_empty_key_file">The selected key file is empty</string>
+
+    <!-- Mouse & keyboard screen -->
+    <string name="mouse_and_keyboard">Mouse &amp; Keyboard</string>
+    <string name="right_click">Right click</string>
+    <string name="left_click">Left click</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="mouse_pad_title">Touchpad</string>
+    <string name="mouse_pad_gestures">Drag to move the pointer\nTwo-finger drag to scroll</string>
+    <string name="mouse_pad_hint">Tap: left click  •  Two-finger tap: right click</string>
+    <string name="input_tools_missing_title">Input tools not installed</string>
+    <string name="input_tools_missing_message">Install %1$s on the PC to control the mouse and keyboard.</string>
+    <string name="input_tools_install_command">environment.systemPackages = with pkgs; [ wlrctl wtype ];</string>
+    <string name="keyboard_panel_title">Type on your PC</string>
+    <string name="keyboard_input_label">Text to type</string>
+    <string name="keyboard_input_placeholder">Type here; text is sent to the PC as you type</string>
+    <string name="keyboard_panel_help">Text is sent live. Use the keys below for special keys.</string>
+    <string name="close">Close</string>
+    <string name="key_tab">Tab</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_esc">Esc</string>
+    <string name="key_home">Home</string>
+    <string name="key_end">End</string>
+    <string name="snackbar_input_failed">Input failed: %1$s</string>
+
+    <!-- Keyboard lock card -->
+    <string name="keyboard_lock_title">Keyboard Lock</string>
+    <string name="tap_to_enable_keyboard">Keyboard disabled — tap to enable</string>
+    <string name="tap_to_disable_keyboard">Keyboard works — tap to disable</string>
+    <string name="keyboard_state_locked">LOCKED</string>
+    <string name="keyboard_state_unlocked">UNLOCKED</string>
+    <string name="keyboard_lock_enabled">Keyboard disabled (locked)</string>
+    <string name="keyboard_lock_disabled">Keyboard enabled</string>
+    <string name="failed_to_read_keyboard_lock">Failed to read keyboard lock status</string>
+    <string name="keyboard_lock_status_unknown">Could not determine keyboard lock status. Check the connection.</string>
+    <string name="keyboard_lock_change_failed">Failed to change keyboard lock state</string>
+    <string name="snackbar_keyboard_lock_status_failed">Failed to read keyboard lock status: %1$s</string>
+    <string name="snackbar_keyboard_lock_toggle_failed">Failed to toggle keyboard lock: %1$s</string>
+    <string name="refresh_keyboard_lock_status">Refresh keyboard lock status</string>
 </resources>

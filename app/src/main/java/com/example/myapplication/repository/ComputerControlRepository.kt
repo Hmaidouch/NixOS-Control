@@ -1,5 +1,6 @@
 package com.example.myapplication.repository
 
+import android.util.Base64
 import com.example.myapplication.model.ActionDao
 import com.example.myapplication.model.CustomAction
 import com.example.myapplication.ssh.SecurityHelper
@@ -149,5 +150,128 @@ class ComputerControlRepository(
         return sshClientManager.executeCommand(config, "whoami")
     }
 
+    // ---------------------------------------------------------------------
+    // Remote mouse & keyboard (Wayland / niri via wlrctl + wtype)
+    // ---------------------------------------------------------------------
+
+    /**
+     * SSH exec channels do not inherit the desktop session environment, so the
+     * Wayland client tools need the runtime dir and display socket resolved
+     * explicitly. `id -u` keeps this correct for whichever user is configured.
+     */
+    private val inputEnvPrefix: String = buildString {
+        append("export PATH=\"/run/current-system/sw/bin:\$PATH\"; ")
+        append("export LC_ALL=C.UTF-8; ")
+        append("export XDG_RUNTIME_DIR=\"/run/user/\$(id -u)\"; ")
+        append("if [ -z \"\${WAYLAND_DISPLAY:-}\" ]; then ")
+        append("WAYLAND_DISPLAY=\$(ls \"\$XDG_RUNTIME_DIR\" 2>/dev/null ")
+        append("| grep -E '^wayland-[0-9]+\$' | head -n1); ")
+        append("export WAYLAND_DISPLAY; fi; ")
+    }
+
+    private suspend fun runInputCommand(command: String): Result<String> {
+        val config = configuredConfig() ?: return notConfiguredResult()
+        return sshClientManager.executeCommand(config, inputEnvPrefix + command)
+    }
+
+    /** Moves the cursor by [dx]/[dy] pixels relative to its current position. */
+    suspend fun movePointer(dx: Int, dy: Int): Result<String> {
+        if (dx == 0 && dy == 0) return Result.success("")
+        return runInputCommand("wlrctl pointer move $dx $dy")
+    }
+
+    /** Clicks a mouse button: `left`, `right` or `middle`. */
+    suspend fun clickPointer(button: String): Result<String> {
+        require(button == "left" || button == "right" || button == "middle") {
+            "Unsupported mouse button: $button"
+        }
+        return runInputCommand("wlrctl pointer click $button")
+    }
+
+    /** Scrolls the wheel by [dy] vertical and [dx] horizontal units. */
+    suspend fun scrollPointer(dy: Int, dx: Int = 0): Result<String> {
+        if (dy == 0 && dx == 0) return Result.success("")
+        return runInputCommand("wlrctl pointer scroll $dy $dx")
+    }
+
+    /**
+     * Types arbitrary Unicode text (including Arabic) with wtype. The text is
+     * base64-encoded so it never needs shell escaping, and wtype's `-` mode
+     * reads it from stdin.
+     */
+    suspend fun typeText(text: String): Result<String> {
+        if (text.isEmpty()) return Result.success("")
+        val encoded = Base64.encodeToString(
+            text.toByteArray(Charsets.UTF_8),
+            Base64.NO_WRAP
+        )
+        return runInputCommand("printf %s '$encoded' | base64 -d | wtype -")
+    }
+
+    /** Presses [key] [times] times (only allowlisted keysyms are accepted). */
+    suspend fun pressKey(key: String, times: Int = 1): Result<String> {
+        require(key in ALLOWED_KEYS) { "Unsupported key: $key" }
+        var remaining = times
+        while (remaining > 0) {
+            val batch = minOf(remaining, MAX_KEYS_PER_COMMAND)
+            val args = List(batch) { "-k $key" }.joinToString(" ")
+            val result = runInputCommand("wtype $args")
+            if (result.isFailure) return result
+            remaining -= batch
+        }
+        return Result.success("")
+    }
+
+    /** Returns the names of input tools missing on the remote host. */
+    suspend fun checkInputTools(): Result<List<String>> {
+        val config = configuredConfig() ?: return notConfiguredResult()
+        val command = inputEnvPrefix +
+            "for tool in wlrctl wtype; do " +
+            "command -v \"\$tool\" >/dev/null 2>&1 || echo \"\$tool\"; done"
+        return sshClientManager.executeCommand(config, command).map { output ->
+            output.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Keyboard lock (keyboard-lock.service via the keyboard_toggle script)
+    // ---------------------------------------------------------------------
+
+    // keyboard_toggle lives in the user's home-manager profile and the tools
+    // it calls (systemctl/notify-send) are in the system profile.
+    private val desktopToolPrefix: String =
+        "export PATH=\"/etc/profiles/per-user/\$(id -un)/bin:/run/current-system/sw/bin:\$PATH\"; "
+
+    /** Reads the keyboard-lock state using the same script as the Waybar button. */
+    suspend fun isKeyboardLocked(): Result<Boolean> {
+        val config = configuredConfig() ?: return notConfiguredResult()
+        return sshClientManager.executeCommand(
+            config,
+            desktopToolPrefix + "keyboard_toggle status"
+        ).map { output ->
+            // The script prints JSON with "class":"locked" or "class":"unlocked".
+            output.contains("\"class\":\"locked\"")
+        }
+    }
+
+    /** Toggles keyboard-lock.service through keyboard_toggle (polkit, no sudo). */
+    suspend fun toggleKeyboardLock(): Result<String> {
+        val config = configuredConfig() ?: return notConfiguredResult()
+        val result = sshClientManager.executeCommand(
+            config,
+            desktopToolPrefix + "keyboard_toggle toggle"
+        )
+        _lastResult.value = result
+        return result
+    }
+
     suspend fun disconnect() = sshClientManager.disconnect()
+
+    private companion object {
+        const val MAX_KEYS_PER_COMMAND = 32
+        val ALLOWED_KEYS = setOf(
+            "BackSpace", "Return", "Tab", "Escape", "Delete",
+            "Left", "Right", "Up", "Down", "Home", "End", "space"
+        )
+    }
 }

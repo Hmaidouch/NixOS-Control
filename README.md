@@ -27,6 +27,14 @@ While it was originally developed for NixOS, it works perfectly with any Linux m
 - **Customizable Actions:** Create buttons for anything: Shutdown, Volume control, Service restarts, or custom shell scripts.
 - **Zero Latency:** Commands are executed instantly over your local Wi-Fi.
 
+### 🖱️ Remote Mouse & Keyboard
+- **Touchpad Control:** Open the mouse page from the top bar (next to Settings) and drag to move the PC pointer.
+- **Mouse Buttons:** Dedicated right-click and left-click buttons; tap the touchpad for left click, or two-finger tap for right click.
+- **Scrolling:** Drag with two fingers on the touchpad to scroll.
+- **Remote Keyboard:** Tap the keyboard button to type on the PC live, including Arabic text, with special keys (Tab, Enter, Esc, arrows, Home, End, Backspace).
+- **Keyboard Lock Card:** A status card on the dashboard (next to the Firefox card) shows whether the PC keyboard is locked, and tapping it toggles `keyboard-lock.service` via `keyboard_toggle`.
+- **Requirements (Wayland/niri):** Install `wlrctl` and `wtype` on the PC: `environment.systemPackages = with pkgs; [ wlrctl wtype ];` (the app shows a warning with this command if either is missing).
+
 ### 🔒 Security & Privacy
 - **Encrypted Credentials:** SSH and Sudo passwords are encrypted at rest using **Android Keystore** via `EncryptedSharedPreferences`.
 - **Local Network Only:** Communication happens strictly on your local network. No cloud, no telemetry, no tracking.

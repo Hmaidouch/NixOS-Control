@@ -23,6 +23,7 @@ import com.example.myapplication.repository.ComputerControlRepository
 import com.example.myapplication.ssh.SecurityHelper
 import com.example.myapplication.ssh.SshClientManager
 import com.example.myapplication.ui.ControlScreen
+import com.example.myapplication.ui.MouseScreen
 import com.example.myapplication.ui.SettingsScreen
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.example.myapplication.viewmodel.ControlViewModel
@@ -56,17 +57,21 @@ class MainActivity : ComponentActivity() {
                 
                 var currentScreen by rememberSaveable { mutableStateOf("control") }
 
-                BackHandler(enabled = currentScreen == "settings") {
+                BackHandler(enabled = currentScreen != "control") {
                     currentScreen = "control"
                 }
 
-                if (currentScreen == "control") {
-                    ControlScreen(
+                when (currentScreen) {
+                    "control" -> ControlScreen(
                         viewModel = viewModel,
-                        onNavigateToSettings = { currentScreen = "settings" }
+                        onNavigateToSettings = { currentScreen = "settings" },
+                        onNavigateToMouse = { currentScreen = "mouse" }
                     )
-                } else {
-                    SettingsScreen(
+                    "mouse" -> MouseScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = { currentScreen = "control" }
+                    )
+                    else -> SettingsScreen(
                         viewModel = viewModel,
                         onNavigateBack = { currentScreen = "control" }
                     )

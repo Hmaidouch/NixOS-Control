@@ -126,4 +126,42 @@
     <!-- Key import errors -->
     <string name="error_open_key_file">تعذر فتح ملف المفتاح المختار</string>
     <string name="error_empty_key_file">ملف المفتاح المختار فارغ</string>
+
+    <!-- Mouse & keyboard screen -->
+    <string name="mouse_and_keyboard">الفأرة ولوحة المفاتيح</string>
+    <string name="right_click">الزر الأيمن</string>
+    <string name="left_click">الزر الأيسر</string>
+    <string name="keyboard">لوحة المفاتيح</string>
+    <string name="mouse_pad_title">لوحة اللمس</string>
+    <string name="mouse_pad_gestures">اسحب لتحريك المؤشر\nاسحب بإصبعين للتمرير</string>
+    <string name="mouse_pad_hint">نقرة: زر أيسر  •  نقرة بإصبعين: زر أيمن</string>
+    <string name="input_tools_missing_title">أدوات الإدخال غير مثبتة</string>
+    <string name="input_tools_missing_message">ثبّت %1$s على الكمبيوتر للتحكم بالفأرة ولوحة المفاتيح.</string>
+    <string name="input_tools_install_command">environment.systemPackages = with pkgs; [ wlrctl wtype ];</string>
+    <string name="keyboard_panel_title">الكتابة على الكمبيوتر</string>
+    <string name="keyboard_input_label">النص المراد كتابته</string>
+    <string name="keyboard_input_placeholder">اكتب هنا؛ يُرسل النص إلى الكمبيوتر أثناء الكتابة</string>
+    <string name="keyboard_panel_help">يُرسل النص فورًا أثناء الكتابة. استخدم الأزرار أدناه للمفاتيح الخاصة.</string>
+    <string name="close">إغلاق</string>
+    <string name="key_tab">Tab</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_esc">Esc</string>
+    <string name="key_home">Home</string>
+    <string name="key_end">End</string>
+    <string name="snackbar_input_failed">فشل الإدخال: %1$s</string>
+
+    <!-- Keyboard lock card -->
+    <string name="keyboard_lock_title">قفل لوحة المفاتيح</string>
+    <string name="tap_to_enable_keyboard">لوحة المفاتيح معطّلة — اضغط للتفعيل</string>
+    <string name="tap_to_disable_keyboard">لوحة المفاتيح تعمل — اضغط للتعطيل</string>
+    <string name="keyboard_state_locked">معطّلة</string>
+    <string name="keyboard_state_unlocked">تعمل</string>
+    <string name="keyboard_lock_enabled">تم تعطيل لوحة المفاتيح (مقفلة)</string>
+    <string name="keyboard_lock_disabled">تم تفعيل لوحة المفاتيح</string>
+    <string name="failed_to_read_keyboard_lock">فشل قراءة حالة قفل لوحة المفاتيح</string>
+    <string name="keyboard_lock_status_unknown">تعذر معرفة حالة قفل لوحة المفاتيح. تحقق من الاتصال.</string>
+    <string name="keyboard_lock_change_failed">فشل تغيير حالة قفل لوحة المفاتيح</string>
+    <string name="snackbar_keyboard_lock_status_failed">فشل قراءة حالة قفل لوحة المفاتيح: %1$s</string>
+    <string name="snackbar_keyboard_lock_toggle_failed">فشل تبديل قفل لوحة المفاتيح: %1$s</string>
+    <string name="refresh_keyboard_lock_status">تحديث حالة قفل لوحة المفاتيح</string>
 </resources>

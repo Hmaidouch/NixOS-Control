@@ -12,14 +12,18 @@ import com.example.myapplication.model.CustomAction
 import com.example.myapplication.repository.ComputerControlRepository
 import com.example.myapplication.ssh.SecurityHelper
 import com.example.myapplication.ssh.SshConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 data class SnackbarEvent(
     val message: String,
@@ -53,10 +57,19 @@ class ControlViewModel(
     private val _firefoxBusy = MutableStateFlow(false)
     val firefoxBusy: StateFlow<Boolean> = _firefoxBusy
 
+    private val _keyboardLocked = MutableStateFlow<Boolean?>(null)
+    val keyboardLocked: StateFlow<Boolean?> = _keyboardLocked
+
+    private val _keyboardLockBusy = MutableStateFlow(false)
+    val keyboardLockBusy: StateFlow<Boolean> = _keyboardLockBusy
+
     private var volumeSyncJob: Job? = null
 
     private val _snackbarEvents = Channel<SnackbarEvent>(Channel.CONFLATED)
     val snackbarEvents = _snackbarEvents.receiveAsFlow()
+
+    private val _missingInputTools = MutableStateFlow<List<String>?>(null)
+    val missingInputTools: StateFlow<List<String>?> = _missingInputTools
 
     private var lastNotificationMessage: String? = null
     private var lastNotificationAt = 0L
@@ -101,6 +114,7 @@ class ControlViewModel(
         if (!newConfig.isConfigured()) {
             _connectionState.value = ConnectionState.NotConfigured
             _firefoxRunning.value = null
+            _keyboardLocked.value = null
         } else if (_connectionState.value is ConnectionState.NotConfigured ||
             _connectionState.value is ConnectionState.Error
         ) {
@@ -112,6 +126,7 @@ class ControlViewModel(
         if (_sshConfig.value.isConfigured()) return true
         _connectionState.value = ConnectionState.NotConfigured
         _firefoxRunning.value = null
+        _keyboardLocked.value = null
         return false
     }
 
@@ -264,6 +279,75 @@ class ControlViewModel(
         }
     }
 
+    fun refreshKeyboardLockStatus() {
+        if (!ensureConfigured()) return
+        viewModelScope.launch {
+            _keyboardLockBusy.value = true
+            try {
+                repository.isKeyboardLocked()
+                    .onSuccess { _keyboardLocked.value = it }
+                    .onFailure { error ->
+                        _keyboardLocked.value = null
+                        notify(
+                            appContext.getString(
+                                R.string.snackbar_keyboard_lock_status_failed,
+                                error.message ?: appContext.getString(R.string.unknown_error)
+                            ),
+                            isError = true,
+                            retry = { refreshKeyboardLockStatus() }
+                        )
+                    }
+            } finally {
+                _keyboardLockBusy.value = false
+            }
+        }
+    }
+
+    fun toggleKeyboardLock() {
+        if (_keyboardLockBusy.value || !ensureConfigured()) return
+        viewModelScope.launch {
+            _keyboardLockBusy.value = true
+            try {
+                val current = _keyboardLocked.value ?: repository.isKeyboardLocked().getOrNull()
+                if (current == null) {
+                    _keyboardLocked.value = null
+                    _connectionState.value = ConnectionState.Error(
+                        appContext.getString(R.string.keyboard_lock_status_unknown)
+                    )
+                    notify(
+                        appContext.getString(R.string.failed_to_read_keyboard_lock),
+                        isError = true,
+                        retry = { toggleKeyboardLock() }
+                    )
+                    return@launch
+                }
+                val target = !current
+                val result = repository.toggleKeyboardLock()
+                if (result.isSuccess) {
+                    _keyboardLocked.value = target
+                    _connectionState.value = ConnectionState.Connected
+                    notify(
+                        appContext.getString(
+                            if (target) R.string.keyboard_lock_enabled
+                            else R.string.keyboard_lock_disabled
+                        )
+                    )
+                } else {
+                    val message = result.exceptionOrNull()?.message
+                        ?: appContext.getString(R.string.keyboard_lock_change_failed)
+                    _connectionState.value = ConnectionState.Error(message)
+                    notify(
+                        appContext.getString(R.string.snackbar_keyboard_lock_toggle_failed, message),
+                        isError = true,
+                        retry = { toggleKeyboardLock() }
+                    )
+                }
+            } finally {
+                _keyboardLockBusy.value = false
+            }
+        }
+    }
+
     fun onVolumeChange(newPercent: Float) {
         _volumePercent.value = newPercent.toInt().coerceIn(0, 100)
     }
@@ -284,6 +368,154 @@ class ControlViewModel(
                 val message = result.exceptionOrNull()?.message ?: appContext.getString(R.string.failed_to_set_volume)
                 _connectionState.value = ConnectionState.Error(message)
                 notify(appContext.getString(R.string.snackbar_volume_set_failed, message), isError = true, retry = { commitVolume(target.toFloat()) })
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Remote mouse & keyboard
+    // ---------------------------------------------------------------------
+
+    private val pointerBatcher = DeltaBatcher(
+        scope = viewModelScope,
+        send = { dx, dy -> repository.movePointer(dx, dy) },
+        onError = { reportInputFailure(it) }
+    )
+
+    // Finger pixels -> wlrctl wheel units (one wheel notch ~ 12 px).
+    private val scrollBatcher = DeltaBatcher(
+        scope = viewModelScope,
+        send = { dy, dx -> repository.scrollPointer(dy, dx) },
+        onError = { reportInputFailure(it) }
+    )
+
+    private fun reportInputFailure(result: Result<*>) {
+        val error = result.exceptionOrNull() ?: return
+        val message = error.message ?: appContext.getString(R.string.unknown_error)
+        // "wlrctl: command not found" etc. are clearer with the install hint.
+        notify(appContext.getString(R.string.snackbar_input_failed, message), isError = true)
+    }
+
+    fun refreshInputTools() {
+        if (!ensureConfigured()) return
+        viewModelScope.launch {
+            repository.checkInputTools()
+                .onSuccess { _missingInputTools.value = it }
+                .onFailure { _missingInputTools.value = null }
+        }
+    }
+
+    fun movePointer(dxPixels: Float, dyPixels: Float) {
+        if (!ensureConfigured()) return
+        pointerBatcher.add(dxPixels * POINTER_SCALE, dyPixels * POINTER_SCALE)
+    }
+
+    fun scrollPointer(dyPixels: Float, dxPixels: Float = 0f) {
+        if (!ensureConfigured()) return
+        scrollBatcher.add(dyPixels / SCROLL_PIXELS_PER_UNIT, dxPixels / SCROLL_PIXELS_PER_UNIT)
+    }
+
+    fun clickMouse(button: String) {
+        if (!ensureConfigured()) return
+        viewModelScope.launch {
+            reportInputFailure(repository.clickPointer(button))
+        }
+    }
+
+    /**
+     * Sends an edit as backspaces followed by inserted text in one coroutine so
+     * a mid-string change cannot arrive at the PC out of order.
+     */
+    fun sendTextEdit(backspaces: Int, insertedText: String) {
+        if (backspaces <= 0 && insertedText.isEmpty()) return
+        if (!ensureConfigured()) return
+        viewModelScope.launch {
+            if (backspaces > 0) {
+                val deleteResult = repository.pressKey("BackSpace", backspaces)
+                if (deleteResult.isFailure) {
+                    reportInputFailure(deleteResult)
+                    return@launch
+                }
+            }
+            if (insertedText.isNotEmpty()) {
+                reportInputFailure(repository.typeText(insertedText))
+            }
+        }
+    }
+
+    fun pressKey(key: String) {
+        if (!ensureConfigured()) return
+        viewModelScope.launch {
+            reportInputFailure(repository.pressKey(key, 1))
+        }
+    }
+
+    private companion object {
+        // The phone screen is smaller than the PC desktop, so amplify finger
+        // movement a little to make crossing the desktop comfortable.
+        const val POINTER_SCALE = 1.6f
+        const val SCROLL_PIXELS_PER_UNIT = 12f
+    }
+}
+
+/**
+ * Coalesces high-frequency touch deltas and forwards them at ~60 Hz so a fast
+ * drag does not open one SSH channel per touch event. Sub-unit remainders are
+ * kept until they add up to a whole pixel/scroll unit.
+ */
+private class DeltaBatcher(
+    private val scope: CoroutineScope,
+    private val send: suspend (dx: Int, dy: Int) -> Result<*>,
+    private val onError: (Result<*>) -> Unit
+) {
+    private val lock = Any()
+    private var pendingX = 0f
+    private var pendingY = 0f
+    private var running = false
+
+    fun add(dx: Float, dy: Float) {
+        synchronized(lock) {
+            pendingX += dx
+            pendingY += dy
+            if (running) return
+            running = true
+        }
+        scope.launch {
+            try {
+                while (true) {
+                    val step = synchronized(lock) {
+                        val ix = pendingX.roundToInt()
+                        val iy = pendingY.roundToInt()
+                        pendingX -= ix
+                        pendingY -= iy
+                        if (ix == 0 && iy == 0) {
+                            running = false
+                            return@synchronized null
+                        }
+                        ix to iy
+                    } ?: break
+                    val result = send(step.first, step.second)
+                    if (result.isFailure) {
+                        synchronized(lock) {
+                            pendingX = 0f
+                            pendingY = 0f
+                            running = false
+                        }
+                        onError(result)
+                        break
+                    }
+                    delay(16)
+                }
+            } catch (e: CancellationException) {
+                synchronized(lock) { running = false }
+                throw e
+            } catch (e: Exception) {
+                synchronized(lock) {
+                    pendingX = 0f
+                    pendingY = 0f
+                    running = false
+                }
+                onError(Result.failure<Any?>(e))
             }
         }
     }
