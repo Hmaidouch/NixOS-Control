@@ -12,7 +12,7 @@ While it was originally developed for NixOS, it works with any Linux machine tha
 <div align="center">
   <img width="220" alt="Dashboard" src="screenshots/dashboard.jpg" />
   <img width="220" alt="Mouse &amp; Keyboard" src="screenshots/mouse-keyboard.jpg" />
-  <img width="220" alt="Settings - Connection" src="screenshots/settings-connection.jpg" />
+  <img width="220" alt="Settings - Connection" src="screenshots/settings-connection-v2.jpg" />
   <img width="220" alt="Settings - Buttons" src="screenshots/settings-buttons.jpg" />
 </div>
 
